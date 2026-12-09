@@ -3355,7 +3355,7 @@ async fn show_settings(global: &GlobalArgs) -> Result<()> {
         "retention_days": settings.retention_days,
     });
 
-    let table_str = format!(
+    let mut table_str = format!(
         "Audit Retention (days):      {}\n\
          Backup Retention (count):    {}\n\
          Edge Stale Threshold (min):  {}\n\
@@ -3367,6 +3367,19 @@ async fn show_settings(global: &GlobalArgs) -> Result<()> {
         format_bytes(settings.max_upload_size_bytes),
         settings.retention_days,
     );
+    // Settings newer than the SDK, read from the body when the server has them.
+    let body: serde_json::Value = raw
+        .as_deref()
+        .and_then(|raw| serde_json::from_slice(raw).ok())
+        .unwrap_or_default();
+    for (key, label) in [
+        ("build_retention_days", "Build Retention (days):"),
+        ("build_retention_keep_last", "Build Retention (keep last):"),
+    ] {
+        if let Some(value) = body.get(key) {
+            table_str.push_str(&format!("\n{label:<29}{value}"));
+        }
+    }
 
     println!(
         "{}",
@@ -3376,13 +3389,21 @@ async fn show_settings(global: &GlobalArgs) -> Result<()> {
     Ok(())
 }
 
-/// The settings `POST /api/v1/admin/settings` changes.
-const WRITABLE_SETTINGS: &[&str] = &[
-    "retention_days",
-    "audit_retention_days",
-    "backup_retention_count",
-    "edge_stale_threshold_minutes",
+/// The settings `POST /api/v1/admin/settings` changes, as `(key, min, max)`: the
+/// values the server takes, the ranges it checks itself.
+const WRITABLE_SETTINGS: &[(&str, i64, i64)] = &[
+    ("retention_days", 0, 36_500),
+    ("audit_retention_days", 0, 36_500),
+    ("backup_retention_count", 1, 10_000),
+    ("edge_stale_threshold_minutes", 1, 10_080),
+    // New in 1.13.
+    ("build_retention_days", 0, 36_500),
+    ("build_retention_keep_last", 0, 100_000),
 ];
+
+fn is_writable_setting(key: &str) -> bool {
+    WRITABLE_SETTINGS.iter().any(|(k, _, _)| *k == key)
+}
 
 /// Settings the server reports but doesn't take, and why. Each may be given only with
 /// the value in force, as in a `settings show` body sent back, and changes nothing.
@@ -3439,16 +3460,21 @@ fn settings_change(
     let unknown: Vec<&str> = given
         .keys()
         .map(String::as_str)
-        .filter(|k| {
-            !WRITABLE_SETTINGS.contains(k) && !READ_ONLY_SETTINGS.iter().any(|(r, _)| r == k)
-        })
+        .filter(|k| !is_writable_setting(k) && !READ_ONLY_SETTINGS.iter().any(|(r, _)| r == k))
+        .collect();
+    // The writable settings this server has: one newer than the server (1.13's
+    // build_retention_*, say) isn't in its `GET` body.
+    let on_server: Vec<&str> = WRITABLE_SETTINGS
+        .iter()
+        .map(|(k, _, _)| *k)
+        .filter(|k| current.get(*k).is_some())
         .collect();
     if !unknown.is_empty() {
         return Err(AkError::Usage(format!(
             "--json: unknown setting{} {}. The settings are {}. Nothing was changed.",
             if unknown.len() == 1 { "" } else { "s" },
             unknown.join(", "),
-            WRITABLE_SETTINGS.join(", "),
+            on_server.join(", "),
         ))
         .into());
     }
@@ -3481,23 +3507,46 @@ fn settings_change(
             .into());
         }
     }
+    // An older server drops a field it doesn't have and answers 200.
+    let unsupported: Vec<&str> = given
+        .keys()
+        .map(String::as_str)
+        .filter(|k| is_writable_setting(k) && !on_server.contains(k))
+        .collect();
+    if !unsupported.is_empty() {
+        return Err(AkError::Usage(format!(
+            "--json: this server's version doesn't support {}: it isn't in the settings \
+             it reports, so the server would ignore it. Upgrade the server to change it. \
+             Nothing was changed.",
+            unsupported.join(", "),
+        ))
+        .into());
+    }
     let change: serde_json::Map<String, serde_json::Value> = given
         .iter()
-        .filter(|(k, _)| WRITABLE_SETTINGS.contains(&k.as_str()))
+        .filter(|(k, _)| is_writable_setting(k))
         .map(|(k, v)| (k.clone(), v.clone()))
         .collect();
     if change.is_empty() {
         return Err(AkError::Usage(format!(
             "--json changes nothing: give one of {}",
-            WRITABLE_SETTINGS.join(", ")
+            on_server.join(", ")
         ))
         .into());
     }
-    // The types the server takes, checked before anything is sent.
-    serde_json::from_value::<artifact_keeper_sdk::types::UpdateSystemSettingsRequest>(
-        serde_json::Value::Object(change.clone()),
-    )
-    .map_err(|e| AkError::Usage(format!("--json: {e}")))?;
+    // The values the server takes, checked before anything is sent.
+    for (key, value) in &change {
+        let Some(&(_, min, max)) = WRITABLE_SETTINGS.iter().find(|(k, _, _)| k == key) else {
+            continue;
+        };
+        if !value.as_i64().is_some_and(|v| (min..=max).contains(&v)) {
+            return Err(AkError::Usage(format!(
+                "--json: {key} must be a whole number from {min} to {max}, not {value}. \
+                 Nothing was changed."
+            ))
+            .into());
+        }
+    }
     Ok(change)
 }
 
@@ -3505,8 +3554,8 @@ fn settings_change(
 struct SettingsUpdate {
     current: serde_json::Value,
     change: serde_json::Map<String, serde_json::Value>,
-    settings: artifact_keeper_sdk::types::SystemSettings,
-    raw: Option<Vec<u8>>,
+    after: serde_json::Value,
+    raw: Vec<u8>,
 }
 
 async fn send_settings_update(
@@ -3526,40 +3575,33 @@ async fn send_settings_update(
         Some(minor) => minor < (1, 12),
         None => current.get("allow_anonymous_download").is_some(),
     };
-    let (settings, raw) = if takes_whole_body {
+    // Sent as JSON, not as the SDK's request type, which has only the settings of
+    // the pinned API and would drop a newer one (1.13's build_retention_*).
+    let body = if takes_whole_body {
         let mut full = current.clone();
         for (key, value) in &change {
             full[key] = value.clone();
         }
-        let bytes = super::helpers::raw_json_call(
-            reqwest::Method::POST,
-            &["admin", "settings"],
-            Some(&full),
-            "update settings",
-            global,
-        )
-        .await?;
-        let settings: artifact_keeper_sdk::types::SystemSettings =
-            serde_json::from_slice(&bytes)
-                .map_err(|e| super::helpers::bad_response("update settings", e))?;
-        (settings, Some(bytes))
+        full
     } else {
-        let body: artifact_keeper_sdk::types::UpdateSystemSettingsRequest =
-            serde_json::from_value(serde_json::Value::Object(change.clone()))
-                .map_err(|e| crate::error::AkError::Usage(format!("--json: {e}")))?;
-        let (settings, raw) =
-            artifact_keeper_sdk::raw::capture(client.update_settings().body(body).send()).await;
-        (
-            settings
-                .map_err(|e| sdk_err("update settings", e))?
-                .into_inner(),
-            raw,
-        )
+        serde_json::Value::Object(change.clone())
     };
+    let raw = super::helpers::raw_json_call(
+        reqwest::Method::POST,
+        &["admin", "settings"],
+        Some(&body),
+        "update settings",
+        global,
+    )
+    .await?;
+    serde_json::from_slice::<artifact_keeper_sdk::types::SystemSettings>(&raw)
+        .map_err(|e| super::helpers::bad_response("update settings", e))?;
+    let after: serde_json::Value = serde_json::from_slice(&raw)
+        .map_err(|e| super::helpers::bad_response("update settings", e))?;
     Ok(SettingsUpdate {
         current,
         change,
-        settings,
+        after,
         raw,
     })
 }
@@ -3578,24 +3620,16 @@ async fn update_settings(json_str: &str, global: &GlobalArgs) -> Result<()> {
     let SettingsUpdate {
         current,
         change,
-        settings,
+        after,
         raw,
     } = sent?;
 
     if matches!(global.format, OutputFormat::Json | OutputFormat::Yaml) {
-        let info = serde_json::json!({
-            "audit_retention_days": settings.audit_retention_days,
-            "backup_retention_count": settings.backup_retention_count,
-            "edge_stale_threshold_minutes": settings.edge_stale_threshold_minutes,
-            "max_upload_size_bytes": settings.max_upload_size_bytes,
-            "retention_days": settings.retention_days,
-        });
         println!(
             "{}",
-            output::render_raw(raw.as_deref(), &info, &global.format, None)
+            output::render_raw(Some(&raw), &after, &global.format, None)
         );
     } else {
-        let after = serde_json::to_value(&settings).unwrap_or_default();
         let changed: Vec<String> = change
             .keys()
             .map(|key| format!("{key} {} -> {}", current[key], after[key]))

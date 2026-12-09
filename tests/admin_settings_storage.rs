@@ -703,6 +703,14 @@ fn settings_1_11() -> Value {
     settings
 }
 
+/// The same as 1.13 answers it, with the build retention settings it added.
+fn settings_1_13() -> Value {
+    let mut settings = settings_1_12();
+    settings["build_retention_days"] = json!(0);
+    settings["build_retention_keep_last"] = json!(0);
+    settings
+}
+
 async fn settings_server(current: Value) -> MockServer {
     let server = MockServer::start().await;
     Mock::given(method("GET"))
@@ -874,6 +882,182 @@ async fn settings_update_refuses_what_the_server_would_not_apply() {
         }
         assert!(posted(&server).await.is_empty(), "{json} was sent");
     }
+}
+
+#[tokio::test]
+async fn settings_update_sends_build_retention_to_1_13() {
+    let server = settings_server(settings_1_13()).await;
+    let mut after = settings_1_13();
+    after["build_retention_days"] = json!(30);
+    after["build_retention_keep_last"] = json!(5);
+    Mock::given(method("POST"))
+        .and(path("/api/v1/admin/settings"))
+        .and(body_json(
+            json!({"build_retention_days": 30, "build_retention_keep_last": 5}),
+        ))
+        .respond_with(ResponseTemplate::new(200).set_body_json(after))
+        .expect(1)
+        .mount(&server)
+        .await;
+    let output = ak(
+        &server,
+        &[
+            "--format",
+            "table",
+            "admin",
+            "settings",
+            "update",
+            "--json",
+            r#"{"build_retention_days":30,"build_retention_keep_last":5}"#,
+        ],
+    )
+    .await;
+    assert!(output.status.success(), "{output:?}");
+    let stderr = one_line(&output);
+    assert!(stderr.contains("build_retention_days 0 -> 30"), "{stderr}");
+    assert!(
+        stderr.contains("build_retention_keep_last 0 -> 5"),
+        "{stderr}"
+    );
+}
+
+#[tokio::test]
+async fn settings_update_takes_a_1_13_show_body_sent_back() {
+    let server = settings_server(settings_1_13()).await;
+    Mock::given(method("POST"))
+        .and(path("/api/v1/admin/settings"))
+        .respond_with(ResponseTemplate::new(200).set_body_json(settings_1_13()))
+        .expect(1)
+        .mount(&server)
+        .await;
+    let output = ak(
+        &server,
+        &[
+            "admin",
+            "settings",
+            "update",
+            "--json",
+            &settings_1_13().to_string(),
+        ],
+    )
+    .await;
+    assert!(output.status.success(), "{output:?}");
+    assert_eq!(
+        posted(&server).await,
+        vec![json!({"retention_days": 365, "audit_retention_days": 0,
+                    "backup_retention_count": 10, "edge_stale_threshold_minutes": 5,
+                    "build_retention_days": 0, "build_retention_keep_last": 0})]
+    );
+    let printed: Value = serde_json::from_slice(&output.stdout).expect("JSON output");
+    assert_eq!(printed["build_retention_keep_last"], 0, "{printed}");
+}
+
+#[tokio::test]
+async fn settings_update_refuses_a_setting_the_server_does_not_have() {
+    for (current, version) in [(settings_1_12(), "1.12.3"), (settings_1_11(), "1.11.14")] {
+        for json in [
+            r#"{"build_retention_days":30}"#,
+            r#"{"retention_days":30,"build_retention_keep_last":5}"#,
+        ] {
+            let server = settings_server(current.clone()).await;
+            reports_version(&server, version).await;
+            let output = ak(&server, &["admin", "settings", "update", "--json", json]).await;
+            assert_eq!(output.status.code(), Some(2), "{json}: {output:?}");
+            let stderr = one_line(&output);
+            assert!(
+                stderr.contains("this server's version doesn't support build_retention_"),
+                "{json}: {stderr}"
+            );
+            assert!(stderr.contains("Nothing was changed"), "{json}: {stderr}");
+            assert!(posted(&server).await.is_empty(), "{json} was sent");
+        }
+    }
+    // Nor does it offer them as the settings there are.
+    let server = settings_server(settings_1_12()).await;
+    let output = ak(
+        &server,
+        &["admin", "settings", "update", "--json", r#"{"colour":1}"#],
+    )
+    .await;
+    let stderr = one_line(&output);
+    assert!(stderr.contains("edge_stale_threshold_minutes"), "{stderr}");
+    assert!(!stderr.contains("build_retention"), "{stderr}");
+}
+
+#[tokio::test]
+async fn settings_show_lists_build_retention_when_the_server_has_it() {
+    let mut current = settings_1_13();
+    current["build_retention_keep_last"] = json!(7);
+    let server = settings_server(current).await;
+    let output = ak(&server, &["--format", "table", "admin", "settings", "show"]).await;
+    assert!(output.status.success(), "{output:?}");
+    let stdout = String::from_utf8_lossy(&output.stdout);
+    assert!(
+        stdout.contains("Build Retention (days):      0"),
+        "{stdout}"
+    );
+    assert!(
+        stdout.contains("Build Retention (keep last): 7"),
+        "{stdout}"
+    );
+
+    let server = settings_server(settings_1_12()).await;
+    let output = ak(&server, &["--format", "table", "admin", "settings", "show"]).await;
+    assert!(output.status.success(), "{output:?}");
+    assert!(!String::from_utf8_lossy(&output.stdout).contains("Build Retention"));
+}
+
+#[tokio::test]
+async fn settings_update_refuses_a_value_out_of_range() {
+    let cases: &[(&str, &str)] = &[
+        (
+            r#"{"retention_days":-1}"#,
+            "retention_days must be a whole number from 0 to 36500",
+        ),
+        (r#"{"retention_days":36501}"#, "from 0 to 36500"),
+        (r#"{"audit_retention_days":36501}"#, "from 0 to 36500"),
+        (r#"{"backup_retention_count":0}"#, "from 1 to 10000"),
+        (
+            r#"{"edge_stale_threshold_minutes":10081}"#,
+            "from 1 to 10080",
+        ),
+        (
+            r#"{"build_retention_days":36501}"#,
+            "build_retention_days must be a whole number from 0 to 36500",
+        ),
+        (r#"{"build_retention_keep_last":-1}"#, "from 0 to 100000"),
+        (
+            r#"{"build_retention_keep_last":100001}"#,
+            "from 0 to 100000",
+        ),
+        (
+            r#"{"build_retention_keep_last":1.5}"#,
+            "build_retention_keep_last must be a whole number",
+        ),
+        (
+            r#"{"build_retention_days":"30"}"#,
+            "build_retention_days must be a whole number",
+        ),
+    ];
+    for (json, expected) in cases {
+        let server = settings_server(settings_1_13()).await;
+        let output = ak(&server, &["admin", "settings", "update", "--json", json]).await;
+        assert_eq!(output.status.code(), Some(2), "{json}: {output:?}");
+        let stderr = one_line(&output);
+        assert!(stderr.contains(expected), "{json}: {stderr}");
+        assert!(posted(&server).await.is_empty(), "{json} was sent");
+    }
+    // The ends of each range go through.
+    let server = settings_server(settings_1_13()).await;
+    Mock::given(method("POST"))
+        .and(path("/api/v1/admin/settings"))
+        .respond_with(ResponseTemplate::new(200).set_body_json(settings_1_13()))
+        .mount(&server)
+        .await;
+    let json = r#"{"retention_days":36500,"backup_retention_count":1,
+                   "build_retention_days":0,"build_retention_keep_last":100000}"#;
+    let output = ak(&server, &["admin", "settings", "update", "--json", json]).await;
+    assert!(output.status.success(), "{output:?}");
 }
 
 async fn reports_version(server: &MockServer, version: &str) {
