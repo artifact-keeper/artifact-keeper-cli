@@ -45,7 +45,7 @@ pub enum ProfileCommand {
     },
 
     /// Manage API tokens through /users/me/tokens. Use `ak auth token`. A token made
-    /// here has no scopes unless you give some
+    /// here has only the scopes you give with --scopes
     #[command(hide = true)]
     Tokens {
         #[command(subcommand)]
@@ -159,9 +159,10 @@ pub enum TokenCommand {
         /// Token name
         name: String,
 
-        /// Comma-separated scopes (e.g. read,write)
-        #[arg(long)]
-        scopes: Option<String>,
+        /// Comma-separated scopes to grant, at least one, such as
+        /// read:artifacts,write:artifacts, or * for all of your access
+        #[arg(long, required = true)]
+        scopes: String,
 
         /// Number of days until the token expires
         #[arg(long)]
@@ -200,7 +201,7 @@ impl ProfileCommand {
                     name,
                     scopes,
                     expires_in_days,
-                } => create_token(&name, scopes.as_deref(), expires_in_days, global).await,
+                } => create_token(&name, &scopes, expires_in_days, global).await,
                 TokenCommand::Revoke { id } => revoke_token(&id, global).await,
             },
         }
@@ -333,15 +334,12 @@ async fn list_tokens(global: &GlobalArgs) -> Result<()> {
 
 async fn create_token(
     name: &str,
-    scopes: Option<&str>,
+    scopes: &str,
     expires_in_days: Option<i64>,
     global: &GlobalArgs,
 ) -> Result<()> {
+    let scope_list = crate::commands::helpers::parse_token_scopes(scopes)?;
     let client = client_for(global)?;
-
-    let scope_list: Vec<String> = scopes
-        .map(|s| s.split(',').map(|v| v.trim().to_string()).collect())
-        .unwrap_or_default();
 
     let body = CreateUserApiTokenRequest {
         name: name.to_string(),
@@ -740,7 +738,7 @@ mod tests {
             "create",
             "ci-token",
             "--scopes",
-            "read,write",
+            "read:artifacts,write:artifacts",
         ]);
         if let ProfileCommand::Tokens {
             command:
@@ -752,11 +750,21 @@ mod tests {
         } = cli.command
         {
             assert_eq!(name, "ci-token");
-            assert_eq!(scopes.unwrap(), "read,write");
+            assert_eq!(scopes, "read:artifacts,write:artifacts");
             assert!(expires_in_days.is_none());
         } else {
             panic!("Expected Tokens Create");
         }
+    }
+
+    #[test]
+    fn parse_tokens_create_requires_scopes() {
+        let err = match TestCli::try_parse_from(["test", "tokens", "create", "ci-token"]) {
+            Ok(_) => panic!("tokens create without --scopes parsed"),
+            Err(err) => err,
+        };
+        assert_eq!(err.kind(), clap::error::ErrorKind::MissingRequiredArgument);
+        assert!(err.to_string().contains("--scopes"), "{err}");
     }
 
     #[test]
@@ -781,7 +789,7 @@ mod tests {
         } = cli.command
         {
             assert_eq!(name, "deploy-token");
-            assert_eq!(scopes.unwrap(), "read");
+            assert_eq!(scopes, "read");
             assert_eq!(expires_in_days.unwrap(), 90);
         } else {
             panic!("Expected Tokens Create with expiry");
@@ -1046,18 +1054,52 @@ mod tests {
 
         Mock::given(method("POST"))
             .and(path("/api/v1/users/me/tokens"))
+            .and(wiremock::matchers::body_partial_json(json!({
+                "scopes": ["read:artifacts", "write:artifacts"],
+            })))
             .respond_with(ResponseTemplate::new(200).set_body_json(json!({
                 "id": NIL_UUID,
                 "name": "deploy-token",
                 "token": "ak_secretvalue123",
                 "policy_applied": false
             })))
+            .expect(1)
             .mount(&server)
             .await;
 
         let global = crate::test_utils::test_global(crate::output::OutputFormat::Json);
-        let result = create_token("deploy-token", Some("read,write"), Some(90), &global).await;
+        let result = create_token(
+            "deploy-token",
+            "read:artifacts, write:artifacts",
+            Some(90),
+            &global,
+        )
+        .await;
         assert!(result.is_ok());
+
+        crate::test_utils::teardown_env();
+    }
+
+    #[tokio::test]
+    async fn handler_create_token_refuses_an_empty_scope_and_sends_nothing() {
+        let (server, tmp) = crate::test_utils::mock_setup().await;
+        let _guard = crate::test_utils::setup_env(&tmp);
+
+        Mock::given(method("POST"))
+            .and(path("/api/v1/users/me/tokens"))
+            .respond_with(ResponseTemplate::new(200))
+            .expect(0)
+            .mount(&server)
+            .await;
+
+        let global = crate::test_utils::test_global(crate::output::OutputFormat::Json);
+        let err = create_token("deploy-token", ",", None, &global)
+            .await
+            .unwrap_err();
+        assert!(matches!(
+            err.downcast_ref::<crate::error::AkError>(),
+            Some(crate::error::AkError::Usage(_))
+        ));
 
         crate::test_utils::teardown_env();
     }

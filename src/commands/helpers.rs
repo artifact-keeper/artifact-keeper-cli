@@ -334,6 +334,21 @@ async fn refuse_flags_below(
     }
 }
 
+/// Split `--scopes` on commas for a token create. Each entry has to say something: a
+/// token with no scopes can do nothing an anonymous caller can't, and a 1.13 server
+/// refuses one. The names themselves are the server's to check.
+pub fn parse_token_scopes(value: &str) -> Result<Vec<String>> {
+    let scopes: Vec<String> = value.split(',').map(|s| s.trim().to_string()).collect();
+    if scopes.iter().any(String::is_empty) {
+        return Err(AkError::Usage(format!(
+            "--scopes '{value}' has an empty entry: give one or more scopes separated by \
+             commas, such as read:artifacts,write:artifacts, or * for all of your access"
+        ))
+        .into());
+    }
+    Ok(scopes)
+}
+
 /// `--accepted-grade-status` on a quality gate or promotion rule, refused on a server
 /// older than 1.12: it would ignore it, and the gate would pass on the score alone.
 pub async fn parse_grade_status(
@@ -864,6 +879,40 @@ pub async fn raw_json_call_with_query(
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    // ---- parse_token_scopes ----
+
+    #[test]
+    fn parse_token_scopes_splits_and_trims() {
+        assert_eq!(
+            parse_token_scopes("read:artifacts, write:artifacts").unwrap(),
+            vec!["read:artifacts", "write:artifacts"]
+        );
+        assert_eq!(parse_token_scopes("*").unwrap(), vec!["*"]);
+    }
+
+    #[test]
+    fn parse_token_scopes_leaves_names_to_the_server() {
+        assert_eq!(parse_token_scopes("read").unwrap(), vec!["read"]);
+    }
+
+    #[test]
+    fn parse_token_scopes_refuses_an_empty_entry() {
+        for value in [
+            "",
+            " ",
+            ",",
+            "read:artifacts,",
+            ",read:artifacts",
+            "a,,b",
+            "a, ,b",
+        ] {
+            let err = parse_token_scopes(value).unwrap_err();
+            let ak = err.downcast_ref::<AkError>().expect("an AkError");
+            assert!(matches!(ak, AkError::Usage(_)), "{value:?}: {ak:?}");
+            assert!(err.to_string().contains("empty entry"), "{value:?}: {err}");
+        }
+    }
 
     // ---- parse_uuid ----
 
