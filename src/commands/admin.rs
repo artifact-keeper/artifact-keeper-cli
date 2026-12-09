@@ -498,9 +498,10 @@ pub enum UserTokenCommand {
         /// Token name
         name: String,
 
-        /// Comma-separated scopes (e.g. read,write)
-        #[arg(long)]
-        scopes: Option<String>,
+        /// Comma-separated scopes to grant, at least one, such as
+        /// read:artifacts,write:artifacts, or * for all of your access
+        #[arg(long, required = true)]
+        scopes: String,
 
         /// Number of days until the token expires
         #[arg(long)]
@@ -1232,10 +1233,7 @@ impl AdminCommand {
                         name,
                         scopes,
                         expires_in_days,
-                    } => {
-                        create_user_token(&user, &name, scopes.as_deref(), expires_in_days, global)
-                            .await
-                    }
+                    } => create_user_token(&user, &name, &scopes, expires_in_days, global).await,
                     UserTokenCommand::Revoke { user, token_id } => {
                         revoke_user_token(&user, &token_id, global).await
                     }
@@ -3188,16 +3186,13 @@ async fn list_user_tokens(user_id: &str, global: &GlobalArgs) -> Result<()> {
 async fn create_user_token(
     user_id: &str,
     name: &str,
-    scopes: Option<&str>,
+    scopes: &str,
     expires_in_days: Option<i64>,
     global: &GlobalArgs,
 ) -> Result<()> {
+    let scope_list = crate::commands::helpers::parse_token_scopes(scopes)?;
     let client = client_for(global)?;
     let id = parse_uuid(user_id, "user")?;
-
-    let scope_list: Vec<String> = scopes
-        .map(|s| s.split(',').map(|v| v.trim().to_string()).collect())
-        .unwrap_or_default();
 
     let body = artifact_keeper_sdk::types::CreateUserApiTokenRequest {
         name: name.to_string(),
@@ -5692,6 +5687,18 @@ mod tests {
     }
 
     #[test]
+    fn parse_users_tokens_create_requires_scopes() {
+        let err = match TestCli::try_parse_from([
+            "test", "users", "tokens", "create", "user-id", "ci-token",
+        ]) {
+            Ok(_) => panic!("users tokens create without --scopes parsed"),
+            Err(err) => err,
+        };
+        assert_eq!(err.kind(), clap::error::ErrorKind::MissingRequiredArgument);
+        assert!(err.to_string().contains("--scopes"), "{err}");
+    }
+
+    #[test]
     fn parse_users_tokens_create() {
         let cli = parse(&[
             "test",
@@ -5701,7 +5708,7 @@ mod tests {
             "user-id",
             "ci-token",
             "--scopes",
-            "read,write",
+            "read:artifacts,write:artifacts",
             "--expires-in-days",
             "30",
         ]);
@@ -5720,7 +5727,7 @@ mod tests {
         {
             assert_eq!(user, "user-id");
             assert_eq!(name, "ci-token");
-            assert_eq!(scopes.as_deref(), Some("read,write"));
+            assert_eq!(scopes, "read:artifacts,write:artifacts");
             assert_eq!(expires_in_days, Some(30));
         } else {
             panic!("Expected UserTokenCommand::Create");
@@ -7042,12 +7049,16 @@ mod tests {
 
         Mock::given(method("POST"))
             .and(path_regex("/api/v1/users/.+/tokens"))
+            .and(wiremock::matchers::body_partial_json(json!({
+                "scopes": ["read:artifacts"],
+            })))
             .respond_with(ResponseTemplate::new(200).set_body_json(json!({
                 "id": "00000000-0000-0000-0000-000000000003",
                 "name": "ci-token",
                 "token": "ak_secret789",
                 "policy_applied": false
             })))
+            .expect(1)
             .mount(&server)
             .await;
 
@@ -7055,12 +7066,41 @@ mod tests {
         let result = create_user_token(
             "00000000-0000-0000-0000-000000000001",
             "ci-token",
-            Some("read"),
+            "read:artifacts",
             None,
             &global,
         )
         .await;
         assert!(result.is_ok());
+        crate::test_utils::teardown_env();
+    }
+
+    #[tokio::test]
+    async fn handler_create_user_token_refuses_an_empty_scope_and_sends_nothing() {
+        let (server, tmp) = crate::test_utils::mock_setup().await;
+        let _guard = crate::test_utils::setup_env(&tmp);
+
+        Mock::given(method("POST"))
+            .and(path_regex("/api/v1/users/.+/tokens"))
+            .respond_with(ResponseTemplate::new(200))
+            .expect(0)
+            .mount(&server)
+            .await;
+
+        let global = crate::test_utils::test_global(OutputFormat::Json);
+        let err = create_user_token(
+            "00000000-0000-0000-0000-000000000001",
+            "ci-token",
+            "read:artifacts, ",
+            None,
+            &global,
+        )
+        .await
+        .unwrap_err();
+        assert!(matches!(
+            err.downcast_ref::<crate::error::AkError>(),
+            Some(crate::error::AkError::Usage(_))
+        ));
         crate::test_utils::teardown_env();
     }
 
