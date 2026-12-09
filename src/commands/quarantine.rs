@@ -280,29 +280,21 @@ async fn release(
     let spinner = output::spinner("Releasing artifact from quarantine...");
 
     const ACTION: &str = "release artifact from quarantine";
-    let (action, raw) = match expected_digest {
-        // The SDK, from API 1.12.3, sends this route no body.
-        Some(digest) => {
-            let id = artifact_id.to_string();
-            let bytes = raw_json_call(
-                reqwest::Method::POST,
-                &["quarantine", &id, "release"],
-                Some(&serde_json::json!({ "expected_digest": digest })),
-                ACTION,
-                global,
-            )
-            .await?;
-            let action: artifact_keeper_sdk::types::QuarantineActionResponse =
-                serde_json::from_slice(&bytes).map_err(|e| bad_response(ACTION, e))?;
-            (action, Some(bytes))
-        }
-        None => {
-            let (action, raw) =
-                capture(client.release_artifact().artifact_id(artifact_id).send()).await;
-            let action = action.map_err(|e| sdk_err(ACTION, e))?.into_inner();
-            (action, raw)
-        }
-    };
+    // Over raw HTTP rather than the SDK, which since API 1.13.0 always sends a JSON
+    // body: without the flag this sends none, as before, which every server takes.
+    let id = artifact_id.to_string();
+    let body = expected_digest.map(|digest| serde_json::json!({ "expected_digest": digest }));
+    let bytes = raw_json_call(
+        reqwest::Method::POST,
+        &["quarantine", &id, "release"],
+        body.as_ref(),
+        ACTION,
+        global,
+    )
+    .await?;
+    let action: artifact_keeper_sdk::types::QuarantineActionResponse =
+        serde_json::from_slice(&bytes).map_err(|e| bad_response(ACTION, e))?;
+    let raw = Some(bytes);
 
     spinner.finish_and_clear();
 

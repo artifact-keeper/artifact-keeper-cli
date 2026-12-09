@@ -1285,6 +1285,12 @@ mod tests {
             description: Some("A test project".to_string()),
             last_bom_import: Some(1708492800000), // 2024-02-21
             last_bom_import_format: Some("CycloneDX".to_string()),
+            active: None,
+            collection_logic: None,
+            group: None,
+            is_latest: None,
+            parent: None,
+            purl: None,
         }
     }
 

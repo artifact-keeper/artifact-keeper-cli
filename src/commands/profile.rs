@@ -345,6 +345,7 @@ async fn create_token(
         name: name.to_string(),
         scopes: scope_list,
         expires_in_days,
+        repo_selector: None,
     };
 
     let spinner = output::spinner("Creating API token...");
