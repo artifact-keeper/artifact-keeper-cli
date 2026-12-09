@@ -72,6 +72,12 @@ const OPT_OUTS: &[(&str, &str, &str)] = &[
     ),
     (
         "auth.rs",
+        "logout",
+        "Best-effort server-side logout before the local one, and prints only that it logged \
+         out. follow-up: show new response fields (end_session_url), artifact-keeper-cli 1.13.x",
+    ),
+    (
+        "auth.rs",
         "refresh",
         "The body holds session tokens, which are stored and never printed",
     ),

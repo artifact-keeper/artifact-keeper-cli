@@ -41,8 +41,9 @@ const NULL_DESPITE_THE_SPEC: &[(&str, &[&str])] = &[
 /// every command touching one of these types fails on the previous minor. They
 /// are generated as `Option`. Update this list when the pin moves to a new minor:
 /// each schema's `required` in the pinned spec, minus the same in the previous
-/// minor's specs (here 1.12.1 against 1.11.0 to 1.11.14), for the schemas
-/// each of those specs has.
+/// minor's specs (here 1.13.0 against 1.12.1 to 1.12.5), for the schemas
+/// each of those specs has. The entries from the 1.12.1 pin against 1.11.0 to
+/// 1.11.14 stay until 1.11 support is dropped.
 const NOT_REQUIRED_ON_PREVIOUS_MINOR: &[(&str, &[&str])] = &[
     ("AgeGateConfigResponse", &["instance_locked"]),
     ("AgeGateReviewResponse", &["instance_locked"]),
@@ -64,8 +65,13 @@ const NOT_REQUIRED_ON_PREVIOUS_MINOR: &[(&str, &[&str])] = &[
     ("GateResponse", &["accepted_grade_status"]),
     ("IngestExternalFindingsResponse", &["grade_status"]),
     ("NpmUpstreamFeedStatus", &["upstream_jobs_paused"]),
+    (
+        "PeerInstanceResponse",
+        &["consecutive_failures", "transfer_failures_total"],
+    ),
     ("PolicyResponse", &["block_uncataloged"]),
     ("PromotionRuleResponse", &["accepted_grade_status"]),
+    ("QuotaOverview", &["disk"]),
     ("RepoSecurityResponse", &["uncataloged_policy"]),
     ("RepositoryCapabilities", &["rpm_repodata_mode"]),
     (

@@ -2819,6 +2819,9 @@ mod tests {
             last_heartbeat_at: Some(Utc::now()),
             last_sync_at: None,
             created_at: Utc::now(),
+            backoff_until: None,
+            consecutive_failures: None,
+            transfer_failures_total: None,
         }
     }
 

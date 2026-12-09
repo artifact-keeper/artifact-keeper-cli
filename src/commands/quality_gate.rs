@@ -648,6 +648,25 @@ async fn delete_gate(id: &str, skip_confirm: bool, global: &GlobalArgs) -> Resul
     Ok(())
 }
 
+/// An artifact's health score and grade for a table, or "unrated" when the
+/// server hasn't scored it yet (both null since 1.13).
+fn health_rating(score: Option<i32>, grade: Option<&str>) -> String {
+    match (score, grade) {
+        (Some(score), Some(grade)) => format!("{score} (grade {grade})"),
+        (Some(score), None) => score.to_string(),
+        (None, _) => "unrated".to_string(),
+    }
+}
+
+/// The score part of `ak quality-gate check`'s verdict line.
+fn gate_rating(score: Option<i32>, grade: Option<&str>) -> String {
+    match (score, grade) {
+        (Some(score), Some(grade)) => format!("score: {score}, grade: {grade}"),
+        (Some(score), None) => format!("score: {score}"),
+        (None, _) => "unrated".to_string(),
+    }
+}
+
 async fn check_artifact(
     artifact_id: &str,
     repo_id: Option<&str>,
@@ -686,13 +705,16 @@ async fn check_artifact(
     if matches!(global.format, OutputFormat::Table) {
         if result.passed {
             eprintln!(
-                "PASSED: Gate '{}' (score: {}, grade: {})",
-                result.gate_name, result.health_score, result.health_grade
+                "PASSED: Gate '{}' ({})",
+                result.gate_name,
+                gate_rating(result.health_score, result.health_grade.as_deref())
             );
         } else {
             eprintln!(
-                "FAILED: Gate '{}' (action: {}, score: {}, grade: {})",
-                result.gate_name, result.action, result.health_score, result.health_grade
+                "FAILED: Gate '{}' (action: {}, {})",
+                result.gate_name,
+                result.action,
+                gate_rating(result.health_score, result.health_grade.as_deref())
             );
             if !result.violations.is_empty() {
                 eprintln!("Violations:");
@@ -1164,7 +1186,7 @@ async fn artifact_health(artifact: &str, global: &GlobalArgs) -> Result<()> {
             |v: Option<i32>| v.map(|s| s.to_string()).unwrap_or_else(|| "-".to_string());
         let mut out = format!(
             "Artifact:       {}\n\
-             Health Score:   {} (grade {})\n\
+             Health Score:   {}\n\
              Security Score: {}\n\
              Quality Score:  {}\n\
              License Score:  {}\n\
@@ -1172,8 +1194,7 @@ async fn artifact_health(artifact: &str, global: &GlobalArgs) -> Result<()> {
              Issues:         {} ({} critical)\n\
              Checks:         {}/{} passed\n",
             health.artifact_id,
-            health.health_score,
-            health.health_grade,
+            health_rating(health.health_score, health.health_grade.as_deref()),
             opt_score(health.security_score),
             opt_score(health.quality_score),
             opt_score(health.license_score),
@@ -2140,6 +2161,86 @@ mod tests {
         let global = crate::test_utils::test_global(crate::output::OutputFormat::Json);
         let result = artifact_health(NIL_UUID, &global).await;
         assert!(result.is_ok());
+        crate::test_utils::teardown_env();
+    }
+
+    fn unrated_artifact_health_json() -> serde_json::Value {
+        json!({
+            "artifact_id": NIL_UUID,
+            "health_score": null,
+            "health_grade": null,
+            "security_score": null,
+            "quality_score": null,
+            "license_score": null,
+            "metadata_score": null,
+            "total_issues": 0,
+            "critical_issues": 0,
+            "checks_total": 0,
+            "checks_passed": 0,
+            "last_checked_at": null,
+            "checks": []
+        })
+    }
+
+    #[test]
+    fn health_rating_unrated() {
+        assert_eq!(health_rating(None, None), "unrated");
+        assert_eq!(health_rating(Some(90), Some("A")), "90 (grade A)");
+        assert_eq!(health_rating(Some(90), None), "90");
+        assert_eq!(gate_rating(None, None), "unrated");
+        assert_eq!(gate_rating(Some(90), Some("A")), "score: 90, grade: A");
+    }
+
+    #[tokio::test]
+    async fn handler_artifact_health_unrated() {
+        let (server, tmp) = crate::test_utils::mock_setup().await;
+        let _guard = crate::test_utils::setup_env(&tmp);
+
+        Mock::given(method("GET"))
+            .and(path(format!("/api/v1/quality/health/artifacts/{NIL_UUID}")))
+            .respond_with(ResponseTemplate::new(200).set_body_json(unrated_artifact_health_json()))
+            .mount(&server)
+            .await;
+
+        for format in [
+            crate::output::OutputFormat::Table,
+            crate::output::OutputFormat::Json,
+            crate::output::OutputFormat::Yaml,
+        ] {
+            let global = crate::test_utils::test_global(format);
+            let result = artifact_health(NIL_UUID, &global).await;
+            assert!(result.is_ok(), "{result:?}");
+        }
+        crate::test_utils::teardown_env();
+    }
+
+    #[tokio::test]
+    async fn handler_check_artifact_unrated() {
+        let (server, tmp) = crate::test_utils::mock_setup().await;
+        let _guard = crate::test_utils::setup_env(&tmp);
+
+        Mock::given(method("POST"))
+            .and(path(format!("/api/v1/quality/gates/evaluate/{NIL_UUID}")))
+            .respond_with(ResponseTemplate::new(200).set_body_json(json!({
+                "passed": true,
+                "gate_name": "default",
+                "action": "warn",
+                "health_score": null,
+                "health_grade": null,
+                "violations": [],
+                "component_scores": {}
+            })))
+            .mount(&server)
+            .await;
+
+        for format in [
+            crate::output::OutputFormat::Table,
+            crate::output::OutputFormat::Json,
+        ] {
+            let global = crate::test_utils::test_global(format);
+            let result = check_artifact(NIL_UUID, None, &global).await;
+            assert!(result.is_ok(), "{result:?}");
+        }
         crate::test_utils::teardown_env();
     }
 

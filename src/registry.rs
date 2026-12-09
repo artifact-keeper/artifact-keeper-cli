@@ -206,6 +206,59 @@ pub static CLASS_EXCLUSIONS: &[ClassExclusion] = &[
         reason: "A HEAD of a blob is a plain check that it exists, as for a package download. \
                  `ak api HEAD` already sends it, and a command would be a wrapper that adds nothing",
     },
+    // ---- new in API 1.13.0, commands in follow-up PRs ----
+    //
+    // Each reason names its follow-up, so `grep 'follow-up:' src/registry.rs` lists what
+    // is left. Until then `ak api` sends any of these as it is.
+    ClassExclusion {
+        name: "pending-builds-delete",
+        methods: &["DELETE", "POST"],
+        prefixes: &["/api/v1/builds/delete", "/api/v1/builds/{id}"],
+        except: &["/api/v1/builds/{id}/artifacts"],
+        reason: "Deleting one build or a batch, new in 1.13. follow-up: builds delete, \
+                 artifact-keeper-cli 1.13.x",
+    },
+    ClassExclusion {
+        name: "pending-repo-upstream-limits",
+        methods: &[],
+        prefixes: &["/api/v1/repositories/{key}/upstream-limits"],
+        except: &[],
+        reason: "A remote repository's upstream rate and concurrency limits, new in 1.13. \
+                 follow-up: repo upstream-limits, artifact-keeper-cli 1.13.x",
+    },
+    ClassExclusion {
+        name: "pending-conda-warm",
+        methods: &[],
+        prefixes: &["/api/v1/conda/{key}/warm"],
+        except: &[],
+        reason: "Conda cache warming jobs, new in 1.13. follow-up: conda warm, \
+                 artifact-keeper-cli 1.13.x",
+    },
+    ClassExclusion {
+        name: "pending-admin-security-vuln-db",
+        methods: &[],
+        prefixes: &["/api/v1/admin/security/vuln-db"],
+        except: &[],
+        reason: "The vulnerability database's status, new in 1.13. follow-up: admin security \
+                 vuln-db, artifact-keeper-cli 1.13.x",
+    },
+    ClassExclusion {
+        name: "pending-admin-security-conda-alias-map",
+        methods: &[],
+        prefixes: &["/api/v1/admin/security/conda-alias-map"],
+        except: &[],
+        reason: "The conda-to-PyPI alias map's status and reload, new in 1.13. follow-up: \
+                 admin security conda-alias-map, artifact-keeper-cli 1.13.x",
+    },
+    ClassExclusion {
+        name: "pending-admin-cpu-profile",
+        methods: &[],
+        prefixes: &["/api/v1/admin/cpu-profile"],
+        except: &[],
+        reason: "A CPU profile, served only by a server built with the `profiling` feature and \
+                 not in the spec. `admin diag heap-profile` is its sibling. follow-up: admin \
+                 cpu-profile, artifact-keeper-cli 1.13.x",
+    },
 ];
 
 /// A request field in the schema that no flag should set, and why. The gate counts
@@ -310,7 +363,58 @@ pub static FIELD_OPT_OUTS: &[FieldOptOut] = &[
         field: "grant_type",
         reason: "Always the RFC 8628 device grant type",
     },
+    FieldOptOut {
+        method: "POST",
+        path: "/api/v1/uploads",
+        field: "indexed_at",
+        reason: "Peer replication's: the sending instance carries over when the artifact was \
+                 indexed. An upload from `artifact push` is indexed when it completes",
+    },
+    // ---- new in API 1.13.0, flags in follow-up PRs ----
+    FieldOptOut {
+        method: "POST",
+        path: "/api/v1/repositories",
+        field: "composer_upstream_search",
+        reason: REPO_FLAGS_1_13,
+    },
+    FieldOptOut {
+        method: "POST",
+        path: "/api/v1/repositories",
+        field: "generic_forwarded_query_params",
+        reason: REPO_FLAGS_1_13,
+    },
+    FieldOptOut {
+        method: "PATCH",
+        path: "/api/v1/repositories/{key}",
+        field: "composer_upstream_search",
+        reason: REPO_FLAGS_1_13,
+    },
+    FieldOptOut {
+        method: "PATCH",
+        path: "/api/v1/repositories/{key}",
+        field: "generic_forwarded_query_params",
+        reason: REPO_FLAGS_1_13,
+    },
+    FieldOptOut {
+        method: "POST",
+        path: "/api/v1/users/me/tokens",
+        field: "repo_selector",
+        reason: TOKEN_REPO_SELECTOR,
+    },
+    FieldOptOut {
+        method: "POST",
+        path: "/api/v1/users/{id}/tokens",
+        field: "repo_selector",
+        reason: TOKEN_REPO_SELECTOR,
+    },
 ];
+
+const REPO_FLAGS_1_13: &str = "New in 1.13, and `repo create` and `repo update` leave it out. \
+                               follow-up: repo composer/generic flags, artifact-keeper-cli \
+                               1.13.x";
+const TOKEN_REPO_SELECTOR: &str = "New in 1.13: limits a user token to some repositories, \
+                                   and `tokens create` leaves it out. follow-up: user-token \
+                                   repo_selector, artifact-keeper-cli 1.13.x";
 
 const CURATION_AFTER_CREATE: &str = "The server refuses anything but the default on create \
                                      (#5324). `repo create --curation-enabled`, \
@@ -1776,7 +1880,7 @@ pub static COMMANDS: &[Op] = &[
         "POST",
         "/api/v1/quarantine/{artifact_id}/release",
         "quarantine release",
-        &[],
+        &["expected_digest"],
     ),
     covered(
         "POST",
@@ -2804,6 +2908,8 @@ pub static COMMANDS: &[Op] = &[
         &[
             "audit_retention_days",
             "backup_retention_count",
+            "build_retention_days",
+            "build_retention_keep_last",
             "edge_stale_threshold_minutes",
             "retention_days",
         ],

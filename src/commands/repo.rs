@@ -688,6 +688,8 @@ macro_rules! with_settings {
             mcp_namespace_allow: list_flag($settings.mcp_namespace_allow),
             mcp_package_policy: $settings.mcp_package_policy,
             mcp_package_repos: package_repos($settings.mcp_package_repos)?,
+            composer_upstream_search: None,
+            generic_forwarded_query_params: None,
         }
     };
 }

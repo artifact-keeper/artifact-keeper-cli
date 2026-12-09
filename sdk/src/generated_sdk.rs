@@ -1511,6 +1511,233 @@ pub mod types {
             Default::default()
         }
     }
+    #[doc = "What is answering conda -> PyPI lookups right now (#5178)."]
+    #[doc = r""]
+    #[doc = r" <details><summary>JSON schema</summary>"]
+    #[doc = r""]
+    #[doc = r" ```json"]
+    #[doc = "{"]
+    #[doc = "  \"description\": \"What is answering conda -> PyPI lookups right now (#5178).\","]
+    #[doc = "  \"type\": \"string\","]
+    #[doc = "  \"enum\": ["]
+    #[doc = "    \"built_in_only\","]
+    #[doc = "    \"loaded\","]
+    #[doc = "    \"stale\""]
+    #[doc = "  ]"]
+    #[doc = "}"]
+    #[doc = r" ```"]
+    #[doc = r" </details>"]
+    #[derive(
+        :: serde :: Deserialize,
+        :: serde :: Serialize,
+        Clone,
+        Copy,
+        Debug,
+        Eq,
+        Hash,
+        Ord,
+        PartialEq,
+        PartialOrd,
+    )]
+    pub enum AliasMapState {
+        #[serde(rename = "built_in_only")]
+        BuiltInOnly,
+        #[serde(rename = "loaded")]
+        Loaded,
+        #[serde(rename = "stale")]
+        Stale,
+    }
+    impl ::std::fmt::Display for AliasMapState {
+        fn fmt(&self, f: &mut ::std::fmt::Formatter<'_>) -> ::std::fmt::Result {
+            match *self {
+                Self::BuiltInOnly => f.write_str("built_in_only"),
+                Self::Loaded => f.write_str("loaded"),
+                Self::Stale => f.write_str("stale"),
+            }
+        }
+    }
+    impl ::std::str::FromStr for AliasMapState {
+        type Err = self::error::ConversionError;
+        fn from_str(value: &str) -> ::std::result::Result<Self, self::error::ConversionError> {
+            match value {
+                "built_in_only" => Ok(Self::BuiltInOnly),
+                "loaded" => Ok(Self::Loaded),
+                "stale" => Ok(Self::Stale),
+                _ => Err("invalid value".into()),
+            }
+        }
+    }
+    impl ::std::convert::TryFrom<&str> for AliasMapState {
+        type Error = self::error::ConversionError;
+        fn try_from(value: &str) -> ::std::result::Result<Self, self::error::ConversionError> {
+            value.parse()
+        }
+    }
+    impl ::std::convert::TryFrom<&::std::string::String> for AliasMapState {
+        type Error = self::error::ConversionError;
+        fn try_from(
+            value: &::std::string::String,
+        ) -> ::std::result::Result<Self, self::error::ConversionError> {
+            value.parse()
+        }
+    }
+    impl ::std::convert::TryFrom<::std::string::String> for AliasMapState {
+        type Error = self::error::ConversionError;
+        fn try_from(
+            value: ::std::string::String,
+        ) -> ::std::result::Result<Self, self::error::ConversionError> {
+            value.parse()
+        }
+    }
+    #[doc = "`GET /api/v1/admin/security/conda-alias-map`, the map's state as an\noperator sees it (#5178).\n\nThis is report only: a missing, bad or stale mapping never changes a scan\nverdict. The unmapped coverage it causes still degrades the scan to\n`partial`, rather than rendering an unexamined package as clean."]
+    #[doc = r""]
+    #[doc = r" <details><summary>JSON schema</summary>"]
+    #[doc = r""]
+    #[doc = r" ```json"]
+    #[doc = "{"]
+    #[doc = "  \"description\": \"`GET /api/v1/admin/security/conda-alias-map`, the map's state as an\\noperator sees it (#5178).\\n\\nThis is report only: a missing, bad or stale mapping never changes a scan\\nverdict. The unmapped coverage it causes still degrades the scan to\\n`partial`, rather than rendering an unexamined package as clean.\","]
+    #[doc = "  \"type\": \"object\","]
+    #[doc = "  \"required\": ["]
+    #[doc = "    \"builtin_fallback\","]
+    #[doc = "    \"checked_at\","]
+    #[doc = "    \"loaded_entries\","]
+    #[doc = "    \"rejected_entries\","]
+    #[doc = "    \"stale\","]
+    #[doc = "    \"state\""]
+    #[doc = "  ],"]
+    #[doc = "  \"properties\": {"]
+    #[doc = "    \"age_seconds\": {"]
+    #[doc = "      \"description\": \"`checked_at - fetched_at`, clamped at zero. `None` when built-in only.\","]
+    #[doc = "      \"type\": ["]
+    #[doc = "        \"integer\","]
+    #[doc = "        \"null\""]
+    #[doc = "      ],"]
+    #[doc = "      \"format\": \"int64\""]
+    #[doc = "    },"]
+    #[doc = "    \"builtin_fallback\": {"]
+    #[doc = "      \"description\": \"Whether the vendored table still answers for names the map lacks.\","]
+    #[doc = "      \"type\": \"boolean\""]
+    #[doc = "    },"]
+    #[doc = "    \"checked_at\": {"]
+    #[doc = "      \"type\": \"string\","]
+    #[doc = "      \"format\": \"date-time\""]
+    #[doc = "    },"]
+    #[doc = "    \"fetched_at\": {"]
+    #[doc = "      \"description\": \"`fetched_at` from the mapping's provenance, not the load time.\","]
+    #[doc = "      \"type\": ["]
+    #[doc = "        \"string\","]
+    #[doc = "        \"null\""]
+    #[doc = "      ],"]
+    #[doc = "      \"format\": \"date-time\""]
+    #[doc = "    },"]
+    #[doc = "    \"last_attempt_at\": {"]
+    #[doc = "      \"description\": \"Time of the last attempted load or refresh.\","]
+    #[doc = "      \"type\": ["]
+    #[doc = "        \"string\","]
+    #[doc = "        \"null\""]
+    #[doc = "      ],"]
+    #[doc = "      \"format\": \"date-time\""]
+    #[doc = "    },"]
+    #[doc = "    \"last_error\": {"]
+    #[doc = "      \"description\": \"Last failed load or refresh, visible outside the logs.\","]
+    #[doc = "      \"type\": ["]
+    #[doc = "        \"string\","]
+    #[doc = "        \"null\""]
+    #[doc = "      ]"]
+    #[doc = "    },"]
+    #[doc = "    \"last_success_at\": {"]
+    #[doc = "      \"description\": \"Last successful load time, including startup.\","]
+    #[doc = "      \"type\": ["]
+    #[doc = "        \"string\","]
+    #[doc = "        \"null\""]
+    #[doc = "      ],"]
+    #[doc = "      \"format\": \"date-time\""]
+    #[doc = "    },"]
+    #[doc = "    \"loaded_entries\": {"]
+    #[doc = "      \"description\": \"Entries from the loaded mapping, excluding the vendored table.\","]
+    #[doc = "      \"type\": \"integer\","]
+    #[doc = "      \"minimum\": 0.0"]
+    #[doc = "    },"]
+    #[doc = "    \"max_age_seconds\": {"]
+    #[doc = "      \"description\": \"Configured limit in seconds, `None` when the check is off.\","]
+    #[doc = "      \"type\": ["]
+    #[doc = "        \"integer\","]
+    #[doc = "        \"null\""]
+    #[doc = "      ],"]
+    #[doc = "      \"format\": \"int64\""]
+    #[doc = "    },"]
+    #[doc = "    \"refresh_url\": {"]
+    #[doc = "      \"description\": \"Configured refresh URL, when URL refresh is on.\","]
+    #[doc = "      \"type\": ["]
+    #[doc = "        \"string\","]
+    #[doc = "        \"null\""]
+    #[doc = "      ]"]
+    #[doc = "    },"]
+    #[doc = "    \"rejected_entries\": {"]
+    #[doc = "      \"description\": \"Entries or values in the source document that could not be used.\","]
+    #[doc = "      \"type\": \"integer\","]
+    #[doc = "      \"minimum\": 0.0"]
+    #[doc = "    },"]
+    #[doc = "    \"source\": {"]
+    #[doc = "      \"description\": \"`source` from the mapping's provenance, or `None` when built-in only.\","]
+    #[doc = "      \"type\": ["]
+    #[doc = "        \"string\","]
+    #[doc = "        \"null\""]
+    #[doc = "      ]"]
+    #[doc = "    },"]
+    #[doc = "    \"stale\": {"]
+    #[doc = "      \"description\": \"True only when a limit is set and the loaded map is past it.\","]
+    #[doc = "      \"type\": \"boolean\""]
+    #[doc = "    },"]
+    #[doc = "    \"state\": {"]
+    #[doc = "      \"$ref\": \"#/components/schemas/AliasMapState\""]
+    #[doc = "    }"]
+    #[doc = "  }"]
+    #[doc = "}"]
+    #[doc = r" ```"]
+    #[doc = r" </details>"]
+    #[derive(:: serde :: Deserialize, :: serde :: Serialize, Clone, Debug)]
+    pub struct AliasMapStatus {
+        #[doc = "`checked_at - fetched_at`, clamped at zero. `None` when built-in only."]
+        #[serde(default, skip_serializing_if = "::std::option::Option::is_none")]
+        pub age_seconds: ::std::option::Option<i64>,
+        #[doc = "Whether the vendored table still answers for names the map lacks."]
+        pub builtin_fallback: bool,
+        pub checked_at: ::chrono::DateTime<::chrono::offset::Utc>,
+        #[doc = "`fetched_at` from the mapping's provenance, not the load time."]
+        #[serde(default, skip_serializing_if = "::std::option::Option::is_none")]
+        pub fetched_at: ::std::option::Option<::chrono::DateTime<::chrono::offset::Utc>>,
+        #[doc = "Time of the last attempted load or refresh."]
+        #[serde(default, skip_serializing_if = "::std::option::Option::is_none")]
+        pub last_attempt_at: ::std::option::Option<::chrono::DateTime<::chrono::offset::Utc>>,
+        #[doc = "Last failed load or refresh, visible outside the logs."]
+        #[serde(default, skip_serializing_if = "::std::option::Option::is_none")]
+        pub last_error: ::std::option::Option<::std::string::String>,
+        #[doc = "Last successful load time, including startup."]
+        #[serde(default, skip_serializing_if = "::std::option::Option::is_none")]
+        pub last_success_at: ::std::option::Option<::chrono::DateTime<::chrono::offset::Utc>>,
+        #[doc = "Entries from the loaded mapping, excluding the vendored table."]
+        pub loaded_entries: u64,
+        #[doc = "Configured limit in seconds, `None` when the check is off."]
+        #[serde(default, skip_serializing_if = "::std::option::Option::is_none")]
+        pub max_age_seconds: ::std::option::Option<i64>,
+        #[doc = "Configured refresh URL, when URL refresh is on."]
+        #[serde(default, skip_serializing_if = "::std::option::Option::is_none")]
+        pub refresh_url: ::std::option::Option<::std::string::String>,
+        #[doc = "Entries or values in the source document that could not be used."]
+        pub rejected_entries: u64,
+        #[doc = "`source` from the mapping's provenance, or `None` when built-in only."]
+        #[serde(default, skip_serializing_if = "::std::option::Option::is_none")]
+        pub source: ::std::option::Option<::std::string::String>,
+        #[doc = "True only when a limit is set and the loaded map is past it."]
+        pub stale: bool,
+        pub state: AliasMapState,
+    }
+    impl AliasMapStatus {
+        pub fn builder() -> builder::AliasMapStatus {
+            Default::default()
+        }
+    }
     #[doc = "One allowlist entry, as stored and as exchanged over the API."]
     #[doc = r""]
     #[doc = r" <details><summary>JSON schema</summary>"]
@@ -2407,8 +2634,6 @@ pub mod types {
     #[doc = "    \"checks_passed\","]
     #[doc = "    \"checks_total\","]
     #[doc = "    \"critical_issues\","]
-    #[doc = "    \"health_grade\","]
-    #[doc = "    \"health_score\","]
     #[doc = "    \"total_issues\""]
     #[doc = "  ],"]
     #[doc = "  \"properties\": {"]
@@ -2435,10 +2660,17 @@ pub mod types {
     #[doc = "      \"format\": \"int32\""]
     #[doc = "    },"]
     #[doc = "    \"health_grade\": {"]
-    #[doc = "      \"type\": \"string\""]
+    #[doc = "      \"type\": ["]
+    #[doc = "        \"string\","]
+    #[doc = "        \"null\""]
+    #[doc = "      ]"]
     #[doc = "    },"]
     #[doc = "    \"health_score\": {"]
-    #[doc = "      \"type\": \"integer\","]
+    #[doc = "      \"description\": \"`null` when the artifact is unrated: no security, license, quality\\nor metadata score exists for it (a generic file that has not been\\nscanned, #5656).\","]
+    #[doc = "      \"type\": ["]
+    #[doc = "        \"integer\","]
+    #[doc = "        \"null\""]
+    #[doc = "      ],"]
     #[doc = "      \"format\": \"int32\""]
     #[doc = "    },"]
     #[doc = "    \"last_checked_at\": {"]
@@ -2491,8 +2723,11 @@ pub mod types {
         pub checks_passed: i32,
         pub checks_total: i32,
         pub critical_issues: i32,
-        pub health_grade: ::std::string::String,
-        pub health_score: i32,
+        #[serde(default, skip_serializing_if = "::std::option::Option::is_none")]
+        pub health_grade: ::std::option::Option<::std::string::String>,
+        #[doc = "`null` when the artifact is unrated: no security, license, quality\nor metadata score exists for it (a generic file that has not been\nscanned, #5656)."]
+        #[serde(default, skip_serializing_if = "::std::option::Option::is_none")]
+        pub health_score: ::std::option::Option<i32>,
         #[serde(default, skip_serializing_if = "::std::option::Option::is_none")]
         pub last_checked_at: ::std::option::Option<::chrono::DateTime<::chrono::offset::Utc>>,
         #[serde(default, skip_serializing_if = "::std::option::Option::is_none")]
@@ -10661,7 +10896,7 @@ pub mod types {
     #[doc = "      \"type\": \"string\""]
     #[doc = "    },"]
     #[doc = "    \"repo_selector\": {"]
-    #[doc = "      \"description\": \"Restrict the token to the repositories this selector matches (#4219).\\nSame shape and storage as a service-account token's `repo_selector`:\\nit is resolved at authentication time, so a repository created later\\nthat matches is picked up, and it only narrows the owner's own\\nrepository permissions, never widens them. Omit it for a token with the\\nowner's full access; a selector with no criteria is refused.\","]
+    #[doc = "      \"description\": \"Restrict the token to the repositories this selector matches (#4219).\\nSame shape and storage as a service-account token's `repo_selector`:\\nit is resolved at authentication time and only narrows the owner's own\\nrepository permissions, never widens them. A repository created later\\nthat matches is picked up once the token's cached authentication\\nexpires, up to 5 minutes after the repository was created (#5643).\\nOmit it for a token with the owner's full access; a selector with no\\ncriteria is refused.\","]
     #[doc = "      \"type\": ["]
     #[doc = "        \"object\","]
     #[doc = "        \"null\""]
@@ -10684,7 +10919,7 @@ pub mod types {
         #[serde(default, skip_serializing_if = "::std::option::Option::is_none")]
         pub expires_in_days: ::std::option::Option<i64>,
         pub name: ::std::string::String,
-        #[doc = "Restrict the token to the repositories this selector matches (#4219).\nSame shape and storage as a service-account token's `repo_selector`:\nit is resolved at authentication time, so a repository created later\nthat matches is picked up, and it only narrows the owner's own\nrepository permissions, never widens them. Omit it for a token with the\nowner's full access; a selector with no criteria is refused."]
+        #[doc = "Restrict the token to the repositories this selector matches (#4219).\nSame shape and storage as a service-account token's `repo_selector`:\nit is resolved at authentication time and only narrows the owner's own\nrepository permissions, never widens them. A repository created later\nthat matches is picked up once the token's cached authentication\nexpires, up to 5 minutes after the repository was created (#5643).\nOmit it for a token with the owner's full access; a selector with no\ncriteria is refused."]
         #[serde(default, skip_serializing_if = "::std::option::Option::is_none")]
         pub repo_selector:
             ::std::option::Option<::serde_json::Map<::std::string::String, ::serde_json::Value>>,
@@ -12401,6 +12636,13 @@ pub mod types {
     #[doc = "        \"null\""]
     #[doc = "      ]"]
     #[doc = "    },"]
+    #[doc = "    \"composer_upstream_search\": {"]
+    #[doc = "      \"description\": \"Composer Remote repositories only (#6332): forward `search.json` to the\\nupstream and merge its hits after the cached ones. Off by default, so no\\nsearch term leaves the instance unless an administrator turns it on for\\nthis Remote. Stored in `repository_config` under\\n`composer_upstream_search`. Refused (400) on any other repository.\","]
+    #[doc = "      \"type\": ["]
+    #[doc = "        \"boolean\","]
+    #[doc = "        \"null\""]
+    #[doc = "      ]"]
+    #[doc = "    },"]
     #[doc = "    \"curation_allow_unverified\": {"]
     #[doc = "      \"description\": \"Opt into ingesting UNVERIFIED upstream metadata on the keyless RPM\\ncuration-sync path (#2569). Omit or `false` to keep the fail-closed\\ndefault (a keyless curation sync refuses to ingest unverified upstream\\npackages); `true` reverts to the legacy unverified-ingest behavior. Only\\nmeaningful for RPM curation staging repositories.\","]
     #[doc = "      \"type\": ["]
@@ -12460,6 +12702,16 @@ pub mod types {
     #[doc = "        \"string\","]
     #[doc = "        \"null\""]
     #[doc = "      ]"]
+    #[doc = "    },"]
+    #[doc = "    \"generic_forwarded_query_params\": {"]
+    #[doc = "      \"description\": \"Generic Remote repositories only (#6563): the query parameter names\\nforwarded to the upstream on a download, e.g. `[\\\"mode\\\", \\\"include\\\"]` so\\n`dl/?mode=json` reaches `https://go.dev/dl/?mode=json`. Each forwarded\\nvariant is cached on its own, so name only parameters with a small\\nfixed set of values. Off by default (no query is forwarded); an empty\\nlist turns it off again. Matching is exact and case-sensitive. Names\\nare 1 to 64 characters of `[A-Za-z0-9._-]`, at most 16; credentials\\nand the route's own parameters (`ticket`, `version`, `token`,\\n`access_token`, `api_key`, `apikey`, `key`, `auth`, `password`, `sig`,\\n`signature`, `sv`, `se`, `sp`, `X-Amz-*`, `X-Goog-*`) are refused.\\nStored in `repository_config` under `generic_forwarded_query_params`.\\nRefused (400) on any other repository.\","]
+    #[doc = "      \"type\": ["]
+    #[doc = "        \"array\","]
+    #[doc = "        \"null\""]
+    #[doc = "      ],"]
+    #[doc = "      \"items\": {"]
+    #[doc = "        \"type\": \"string\""]
+    #[doc = "      }"]
     #[doc = "    },"]
     #[doc = "    \"index_upstream_url\": {"]
     #[doc = "      \"description\": \"Separate index host for Cargo registries that split index and download\\nacross two hosts (e.g. crates.io uses `https://index.crates.io` for\\nthe sparse index but `https://crates.io` for tarball downloads).\\nStored in `repository_config` under the key `index_upstream_url`.\","]
@@ -12715,6 +12967,9 @@ pub mod types {
         #[doc = "Custom Version field for Debian/APT Release files.\nStored in `repository_config` under `apt_release_version`."]
         #[serde(default, skip_serializing_if = "::std::option::Option::is_none")]
         pub apt_release_version: ::std::option::Option<::std::string::String>,
+        #[doc = "Composer Remote repositories only (#6332): forward `search.json` to the\nupstream and merge its hits after the cached ones. Off by default, so no\nsearch term leaves the instance unless an administrator turns it on for\nthis Remote. Stored in `repository_config` under\n`composer_upstream_search`. Refused (400) on any other repository."]
+        #[serde(default, skip_serializing_if = "::std::option::Option::is_none")]
+        pub composer_upstream_search: ::std::option::Option<bool>,
         #[doc = "Opt into ingesting UNVERIFIED upstream metadata on the keyless RPM\ncuration-sync path (#2569). Omit or `false` to keep the fail-closed\ndefault (a keyless curation sync refuses to ingest unverified upstream\npackages); `true` reverts to the legacy unverified-ingest behavior. Only\nmeaningful for RPM curation staging repositories."]
         #[serde(default, skip_serializing_if = "::std::option::Option::is_none")]
         pub curation_allow_unverified: ::std::option::Option<bool>,
@@ -12740,6 +12995,10 @@ pub mod types {
         #[doc = "Custom format key for WASM plugin format handlers (e.g. \"rpm-custom\")."]
         #[serde(default, skip_serializing_if = "::std::option::Option::is_none")]
         pub format_key: ::std::option::Option<::std::string::String>,
+        #[doc = "Generic Remote repositories only (#6563): the query parameter names\nforwarded to the upstream on a download, e.g. `[\"mode\", \"include\"]` so\n`dl/?mode=json` reaches `https://go.dev/dl/?mode=json`. Each forwarded\nvariant is cached on its own, so name only parameters with a small\nfixed set of values. Off by default (no query is forwarded); an empty\nlist turns it off again. Matching is exact and case-sensitive. Names\nare 1 to 64 characters of `[A-Za-z0-9._-]`, at most 16; credentials\nand the route's own parameters (`ticket`, `version`, `token`,\n`access_token`, `api_key`, `apikey`, `key`, `auth`, `password`, `sig`,\n`signature`, `sv`, `se`, `sp`, `X-Amz-*`, `X-Goog-*`) are refused.\nStored in `repository_config` under `generic_forwarded_query_params`.\nRefused (400) on any other repository."]
+        #[serde(default, skip_serializing_if = "::std::option::Option::is_none")]
+        pub generic_forwarded_query_params:
+            ::std::option::Option<::std::vec::Vec<::std::string::String>>,
         #[doc = "Separate index host for Cargo registries that split index and download\nacross two hosts (e.g. crates.io uses `https://index.crates.io` for\nthe sparse index but `https://crates.io` for tarball downloads).\nStored in `repository_config` under the key `index_upstream_url`."]
         #[serde(default, skip_serializing_if = "::std::option::Option::is_none")]
         pub index_upstream_url: ::std::option::Option<::std::string::String>,
@@ -13223,6 +13482,14 @@ pub mod types {
     #[doc = "        \"null\""]
     #[doc = "      ]"]
     #[doc = "    },"]
+    #[doc = "    \"indexed_at\": {"]
+    #[doc = "      \"description\": \"Peer replication only (#6527): when the source artifact entered its\\nindex (CEP 47 `indexed_timestamp`), RFC 3339. A trusted peer's value\\nis kept on the replicated row so both peers serve the same time;\\nanyone else's is ignored.\","]
+    #[doc = "      \"type\": ["]
+    #[doc = "        \"string\","]
+    #[doc = "        \"null\""]
+    #[doc = "      ],"]
+    #[doc = "      \"format\": \"date-time\""]
+    #[doc = "    },"]
     #[doc = "    \"package_description\": {"]
     #[doc = "      \"description\": \"Source package description for peer replication.\","]
     #[doc = "      \"type\": ["]
@@ -13277,6 +13544,9 @@ pub mod types {
         #[doc = "MIME content type (default \"application/octet-stream\")"]
         #[serde(default, skip_serializing_if = "::std::option::Option::is_none")]
         pub content_type: ::std::option::Option<::std::string::String>,
+        #[doc = "Peer replication only (#6527): when the source artifact entered its\nindex (CEP 47 `indexed_timestamp`), RFC 3339. A trusted peer's value\nis kept on the replicated row so both peers serve the same time;\nanyone else's is ignored."]
+        #[serde(default, skip_serializing_if = "::std::option::Option::is_none")]
+        pub indexed_at: ::std::option::Option<::chrono::DateTime<::chrono::offset::Utc>>,
         #[doc = "Source package description for peer replication."]
         #[serde(default, skip_serializing_if = "::std::option::Option::is_none")]
         pub package_description: ::std::option::Option<::std::string::String>,
@@ -13602,13 +13872,13 @@ pub mod types {
             Default::default()
         }
     }
-    #[doc = "Unknown fields are refused (400) rather than dropped (#4226): this endpoint\ntakes no repository restriction, and a client sending one must learn that\ninstead of receiving a broader token than it asked for."]
+    #[doc = "Unknown fields are refused (400) rather than dropped (#4226), so a client\nthat misspells a restriction learns that instead of receiving a broader\ntoken than it asked for."]
     #[doc = r""]
     #[doc = r" <details><summary>JSON schema</summary>"]
     #[doc = r""]
     #[doc = r" ```json"]
     #[doc = "{"]
-    #[doc = "  \"description\": \"Unknown fields are refused (400) rather than dropped (#4226): this endpoint\\ntakes no repository restriction, and a client sending one must learn that\\ninstead of receiving a broader token than it asked for.\","]
+    #[doc = "  \"description\": \"Unknown fields are refused (400) rather than dropped (#4226), so a client\\nthat misspells a restriction learns that instead of receiving a broader\\ntoken than it asked for.\","]
     #[doc = "  \"type\": \"object\","]
     #[doc = "  \"required\": ["]
     #[doc = "    \"name\","]
@@ -13624,6 +13894,13 @@ pub mod types {
     #[doc = "    },"]
     #[doc = "    \"name\": {"]
     #[doc = "      \"type\": \"string\""]
+    #[doc = "    },"]
+    #[doc = "    \"repo_selector\": {"]
+    #[doc = "      \"description\": \"Restrict the token to the repositories this selector matches, as on\\n`POST /api/v1/auth/tokens` (#5643, #4219): the same shape and storage\\nas a service-account token's `repo_selector`, resolved when the token\\nauthenticates. It only narrows the owner's own repository permissions,\\nnever widens them. Omit it for a token with the owner's full access; a\\nselector with no criteria is refused. A repository created later that\\nmatches is picked up once the token's cached authentication expires\\n(up to 5 minutes).\","]
+    #[doc = "      \"type\": ["]
+    #[doc = "        \"object\","]
+    #[doc = "        \"null\""]
+    #[doc = "      ]"]
     #[doc = "    },"]
     #[doc = "    \"scopes\": {"]
     #[doc = "      \"type\": \"array\","]
@@ -13642,6 +13919,10 @@ pub mod types {
         #[serde(default, skip_serializing_if = "::std::option::Option::is_none")]
         pub expires_in_days: ::std::option::Option<i64>,
         pub name: ::std::string::String,
+        #[doc = "Restrict the token to the repositories this selector matches, as on\n`POST /api/v1/auth/tokens` (#5643, #4219): the same shape and storage\nas a service-account token's `repo_selector`, resolved when the token\nauthenticates. It only narrows the owner's own repository permissions,\nnever widens them. Omit it for a token with the owner's full access; a\nselector with no criteria is refused. A repository created later that\nmatches is picked up once the token's cached authentication expires\n(up to 5 minutes)."]
+        #[serde(default, skip_serializing_if = "::std::option::Option::is_none")]
+        pub repo_selector:
+            ::std::option::Option<::serde_json::Map<::std::string::String, ::serde_json::Value>>,
         pub scopes: ::std::vec::Vec<::std::string::String>,
     }
     impl CreateUserApiTokenRequest {
@@ -13924,6 +14205,44 @@ pub mod types {
             Default::default()
         }
     }
+    #[doc = "Per-path TLS key exchange report, as served under `/health` `crypto`."]
+    #[doc = r""]
+    #[doc = r" <details><summary>JSON schema</summary>"]
+    #[doc = r""]
+    #[doc = r" ```json"]
+    #[doc = "{"]
+    #[doc = "  \"description\": \"Per-path TLS key exchange report, as served under `/health` `crypto`.\","]
+    #[doc = "  \"type\": \"object\","]
+    #[doc = "  \"required\": ["]
+    #[doc = "    \"native_tls\","]
+    #[doc = "    \"postgres\","]
+    #[doc = "    \"rustls\""]
+    #[doc = "  ],"]
+    #[doc = "  \"properties\": {"]
+    #[doc = "    \"native_tls\": {"]
+    #[doc = "      \"$ref\": \"#/components/schemas/TlsPath\""]
+    #[doc = "    },"]
+    #[doc = "    \"postgres\": {"]
+    #[doc = "      \"$ref\": \"#/components/schemas/TlsPath\""]
+    #[doc = "    },"]
+    #[doc = "    \"rustls\": {"]
+    #[doc = "      \"$ref\": \"#/components/schemas/TlsPath\""]
+    #[doc = "    }"]
+    #[doc = "  }"]
+    #[doc = "}"]
+    #[doc = r" ```"]
+    #[doc = r" </details>"]
+    #[derive(:: serde :: Deserialize, :: serde :: Serialize, Clone, Debug)]
+    pub struct CryptoReport {
+        pub native_tls: TlsPath,
+        pub postgres: TlsPath,
+        pub rustls: TlsPath,
+    }
+    impl CryptoReport {
+        pub fn builder() -> builder::CryptoReport {
+            Default::default()
+        }
+    }
     #[doc = "`CurationCreateRuleRequest`"]
     #[doc = r""]
     #[doc = r" <details><summary>JSON schema</summary>"]
@@ -13943,7 +14262,7 @@ pub mod types {
     #[doc = "      \"type\": \"string\""]
     #[doc = "    },"]
     #[doc = "    \"config\": {"]
-    #[doc = "      \"description\": \"Engine-specific parameters (JSON object). `{}` for `pattern` rules.\","]
+    #[doc = "      \"description\": \"Engine-specific parameters (JSON object). `{}` for `pattern` rules.\\n\\n`popularity` keys used on Remote and Virtual downloads (#5274, #5840):\\n`download_name_checks` (bool, default `false`) opts the rule into the\\ndownload-path name checks; `block_typosquat` (bool) refuses a\\nlookalike of a popular name; `ascii_lookalikes` (`\\\"block\\\"` or `\\\"flag\\\"`,\\ndefault `\\\"flag\\\"`; any other value is a 400) decides an all-ASCII\\nlookalike such as `paypa1` under `block_typosquat`. A lookalike with a\\nnon-ASCII character is refused either way. On update, a config that\\nleaves out `ascii_lookalikes` keeps the rule's stored value.\","]
     #[doc = "      \"type\": \"object\""]
     #[doc = "    },"]
     #[doc = "    \"package_pattern\": {"]
@@ -13988,7 +14307,7 @@ pub mod types {
         pub action: ::std::string::String,
         #[serde(default, skip_serializing_if = "::std::option::Option::is_none")]
         pub architecture: ::std::option::Option<::std::string::String>,
-        #[doc = "Engine-specific parameters (JSON object). `{}` for `pattern` rules."]
+        #[doc = "Engine-specific parameters (JSON object). `{}` for `pattern` rules.\n\n`popularity` keys used on Remote and Virtual downloads (#5274, #5840):\n`download_name_checks` (bool, default `false`) opts the rule into the\ndownload-path name checks; `block_typosquat` (bool) refuses a\nlookalike of a popular name; `ascii_lookalikes` (`\"block\"` or `\"flag\"`,\ndefault `\"flag\"`; any other value is a 400) decides an all-ASCII\nlookalike such as `paypa1` under `block_typosquat`. A lookalike with a\nnon-ASCII character is refused either way. On update, a config that\nleaves out `ascii_lookalikes` keeps the rule's stored value."]
         #[serde(default, skip_serializing_if = "::serde_json::Map::is_empty")]
         pub config: ::serde_json::Map<::std::string::String, ::serde_json::Value>,
         #[doc = "Only meaningful for `rule_type = \"pattern\"`; defaults to `*` so typed\nrules (`publisher_trust`, `popularity`) can omit it."]
@@ -14214,7 +14533,7 @@ pub mod types {
     #[doc = "      \"type\": \"string\""]
     #[doc = "    },"]
     #[doc = "    \"config\": {"]
-    #[doc = "      \"description\": \"Engine-specific parameters (JSON object). `{}` for `pattern` rules.\","]
+    #[doc = "      \"description\": \"Engine-specific parameters (JSON object). `{}` for `pattern` rules.\\n\\n`popularity` keys used on Remote and Virtual downloads (#5274, #5840):\\n`download_name_checks` (bool, default `false`) opts the rule into the\\ndownload-path name checks; `block_typosquat` (bool) refuses a\\nlookalike of a popular name; `ascii_lookalikes` (`\\\"block\\\"` or `\\\"flag\\\"`,\\ndefault `\\\"flag\\\"`; any other value is a 400) decides an all-ASCII\\nlookalike such as `paypa1` under `block_typosquat`. A lookalike with a\\nnon-ASCII character is refused either way. On update, a config that\\nleaves out `ascii_lookalikes` keeps the rule's stored value.\","]
     #[doc = "      \"type\": \"object\""]
     #[doc = "    },"]
     #[doc = "    \"enabled\": {"]
@@ -14246,7 +14565,7 @@ pub mod types {
         pub action: ::std::string::String,
         #[serde(default, skip_serializing_if = "::std::option::Option::is_none")]
         pub architecture: ::std::option::Option<::std::string::String>,
-        #[doc = "Engine-specific parameters (JSON object). `{}` for `pattern` rules."]
+        #[doc = "Engine-specific parameters (JSON object). `{}` for `pattern` rules.\n\n`popularity` keys used on Remote and Virtual downloads (#5274, #5840):\n`download_name_checks` (bool, default `false`) opts the rule into the\ndownload-path name checks; `block_typosquat` (bool) refuses a\nlookalike of a popular name; `ascii_lookalikes` (`\"block\"` or `\"flag\"`,\ndefault `\"flag\"`; any other value is a 400) decides an all-ASCII\nlookalike such as `paypa1` under `block_typosquat`. A lookalike with a\nnon-ASCII character is refused either way. On update, a config that\nleaves out `ascii_lookalikes` keeps the rule's stored value."]
         #[serde(default, skip_serializing_if = "::serde_json::Map::is_empty")]
         pub config: ::serde_json::Map<::std::string::String, ::serde_json::Value>,
         #[serde(default, skip_serializing_if = "::std::option::Option::is_none")]
@@ -15825,6 +16144,113 @@ pub mod types {
             Default::default()
         }
     }
+    #[doc = "`DeleteBuildFailure`"]
+    #[doc = r""]
+    #[doc = r" <details><summary>JSON schema</summary>"]
+    #[doc = r""]
+    #[doc = r" ```json"]
+    #[doc = "{"]
+    #[doc = "  \"type\": \"object\","]
+    #[doc = "  \"required\": ["]
+    #[doc = "    \"id\","]
+    #[doc = "    \"reason\""]
+    #[doc = "  ],"]
+    #[doc = "  \"properties\": {"]
+    #[doc = "    \"id\": {"]
+    #[doc = "      \"type\": \"string\","]
+    #[doc = "      \"format\": \"uuid\""]
+    #[doc = "    },"]
+    #[doc = "    \"reason\": {"]
+    #[doc = "      \"description\": \"`not_found` or `forbidden`\","]
+    #[doc = "      \"type\": \"string\""]
+    #[doc = "    }"]
+    #[doc = "  }"]
+    #[doc = "}"]
+    #[doc = r" ```"]
+    #[doc = r" </details>"]
+    #[derive(:: serde :: Deserialize, :: serde :: Serialize, Clone, Debug)]
+    pub struct DeleteBuildFailure {
+        pub id: ::uuid::Uuid,
+        #[doc = "`not_found` or `forbidden`"]
+        pub reason: ::std::string::String,
+    }
+    impl DeleteBuildFailure {
+        pub fn builder() -> builder::DeleteBuildFailure {
+            Default::default()
+        }
+    }
+    #[doc = "`DeleteBuildsRequest`"]
+    #[doc = r""]
+    #[doc = r" <details><summary>JSON schema</summary>"]
+    #[doc = r""]
+    #[doc = r" ```json"]
+    #[doc = "{"]
+    #[doc = "  \"type\": \"object\","]
+    #[doc = "  \"required\": ["]
+    #[doc = "    \"ids\""]
+    #[doc = "  ],"]
+    #[doc = "  \"properties\": {"]
+    #[doc = "    \"ids\": {"]
+    #[doc = "      \"description\": \"Build ids, 1 to 100 distinct ids. Duplicates are dropped before the\\ncount, so repeating one id never fails the size check\","]
+    #[doc = "      \"type\": \"array\","]
+    #[doc = "      \"items\": {"]
+    #[doc = "        \"type\": \"string\","]
+    #[doc = "        \"format\": \"uuid\""]
+    #[doc = "      }"]
+    #[doc = "    }"]
+    #[doc = "  }"]
+    #[doc = "}"]
+    #[doc = r" ```"]
+    #[doc = r" </details>"]
+    #[derive(:: serde :: Deserialize, :: serde :: Serialize, Clone, Debug)]
+    pub struct DeleteBuildsRequest {
+        #[doc = "Build ids, 1 to 100 distinct ids. Duplicates are dropped before the\ncount, so repeating one id never fails the size check"]
+        pub ids: ::std::vec::Vec<::uuid::Uuid>,
+    }
+    impl DeleteBuildsRequest {
+        pub fn builder() -> builder::DeleteBuildsRequest {
+            Default::default()
+        }
+    }
+    #[doc = "`DeleteBuildsResponse`"]
+    #[doc = r""]
+    #[doc = r" <details><summary>JSON schema</summary>"]
+    #[doc = r""]
+    #[doc = r" ```json"]
+    #[doc = "{"]
+    #[doc = "  \"type\": \"object\","]
+    #[doc = "  \"required\": ["]
+    #[doc = "    \"deleted\","]
+    #[doc = "    \"failed\""]
+    #[doc = "  ],"]
+    #[doc = "  \"properties\": {"]
+    #[doc = "    \"deleted\": {"]
+    #[doc = "      \"type\": \"array\","]
+    #[doc = "      \"items\": {"]
+    #[doc = "        \"type\": \"string\","]
+    #[doc = "        \"format\": \"uuid\""]
+    #[doc = "      }"]
+    #[doc = "    },"]
+    #[doc = "    \"failed\": {"]
+    #[doc = "      \"type\": \"array\","]
+    #[doc = "      \"items\": {"]
+    #[doc = "        \"$ref\": \"#/components/schemas/DeleteBuildFailure\""]
+    #[doc = "      }"]
+    #[doc = "    }"]
+    #[doc = "  }"]
+    #[doc = "}"]
+    #[doc = r" ```"]
+    #[doc = r" </details>"]
+    #[derive(:: serde :: Deserialize, :: serde :: Serialize, Clone, Debug)]
+    pub struct DeleteBuildsResponse {
+        pub deleted: ::std::vec::Vec<::uuid::Uuid>,
+        pub failed: ::std::vec::Vec<DeleteBuildFailure>,
+    }
+    impl DeleteBuildsResponse {
+        pub fn builder() -> builder::DeleteBuildsResponse {
+            Default::default()
+        }
+    }
     #[doc = "`DeliveryListResponse`"]
     #[doc = r""]
     #[doc = r" <details><summary>JSON schema</summary>"]
@@ -16226,6 +16652,213 @@ pub mod types {
     }
     impl DiscoverablePeerResponse {
         pub fn builder() -> builder::DiscoverablePeerResponse {
+            Default::default()
+        }
+    }
+    #[doc = "One volume's `statvfs` figures, in bytes."]
+    #[doc = r""]
+    #[doc = r" <details><summary>JSON schema</summary>"]
+    #[doc = r""]
+    #[doc = r" ```json"]
+    #[doc = "{"]
+    #[doc = "  \"description\": \"One volume's `statvfs` figures, in bytes.\","]
+    #[doc = "  \"type\": \"object\","]
+    #[doc = "  \"required\": ["]
+    #[doc = "    \"free_bytes\","]
+    #[doc = "    \"total_bytes\","]
+    #[doc = "    \"used_bytes\""]
+    #[doc = "  ],"]
+    #[doc = "  \"properties\": {"]
+    #[doc = "    \"free_bytes\": {"]
+    #[doc = "      \"description\": \"Bytes an unprivileged writer can still use (`f_bavail`).\","]
+    #[doc = "      \"type\": \"integer\","]
+    #[doc = "      \"format\": \"int64\","]
+    #[doc = "      \"minimum\": 0.0"]
+    #[doc = "    },"]
+    #[doc = "    \"total_bytes\": {"]
+    #[doc = "      \"description\": \"The filesystem's size (`f_blocks`).\","]
+    #[doc = "      \"type\": \"integer\","]
+    #[doc = "      \"format\": \"int64\","]
+    #[doc = "      \"minimum\": 0.0"]
+    #[doc = "    },"]
+    #[doc = "    \"used_bytes\": {"]
+    #[doc = "      \"description\": \"Bytes in use (`f_blocks - f_bfree`).\","]
+    #[doc = "      \"type\": \"integer\","]
+    #[doc = "      \"format\": \"int64\","]
+    #[doc = "      \"minimum\": 0.0"]
+    #[doc = "    }"]
+    #[doc = "  }"]
+    #[doc = "}"]
+    #[doc = r" ```"]
+    #[doc = r" </details>"]
+    #[derive(:: serde :: Deserialize, :: serde :: Serialize, Clone, Debug)]
+    pub struct DiskReading {
+        #[doc = "Bytes an unprivileged writer can still use (`f_bavail`)."]
+        pub free_bytes: i64,
+        #[doc = "The filesystem's size (`f_blocks`)."]
+        pub total_bytes: i64,
+        #[doc = "Bytes in use (`f_blocks - f_bfree`)."]
+        pub used_bytes: i64,
+    }
+    impl DiskReading {
+        pub fn builder() -> builder::DiskReading {
+            Default::default()
+        }
+    }
+    #[doc = "`ok`, `warning` (at or above the warning threshold) or `blocked` (writes\nrefused)."]
+    #[doc = r""]
+    #[doc = r" <details><summary>JSON schema</summary>"]
+    #[doc = r""]
+    #[doc = r" ```json"]
+    #[doc = "{"]
+    #[doc = "  \"description\": \"`ok`, `warning` (at or above the warning threshold) or `blocked` (writes\\nrefused).\","]
+    #[doc = "  \"type\": \"string\","]
+    #[doc = "  \"enum\": ["]
+    #[doc = "    \"ok\","]
+    #[doc = "    \"warning\","]
+    #[doc = "    \"blocked\""]
+    #[doc = "  ]"]
+    #[doc = "}"]
+    #[doc = r" ```"]
+    #[doc = r" </details>"]
+    #[derive(
+        :: serde :: Deserialize,
+        :: serde :: Serialize,
+        Clone,
+        Copy,
+        Debug,
+        Eq,
+        Hash,
+        Ord,
+        PartialEq,
+        PartialOrd,
+    )]
+    pub enum DiskState {
+        #[serde(rename = "ok")]
+        Ok,
+        #[serde(rename = "warning")]
+        Warning,
+        #[serde(rename = "blocked")]
+        Blocked,
+    }
+    impl ::std::fmt::Display for DiskState {
+        fn fmt(&self, f: &mut ::std::fmt::Formatter<'_>) -> ::std::fmt::Result {
+            match *self {
+                Self::Ok => f.write_str("ok"),
+                Self::Warning => f.write_str("warning"),
+                Self::Blocked => f.write_str("blocked"),
+            }
+        }
+    }
+    impl ::std::str::FromStr for DiskState {
+        type Err = self::error::ConversionError;
+        fn from_str(value: &str) -> ::std::result::Result<Self, self::error::ConversionError> {
+            match value {
+                "ok" => Ok(Self::Ok),
+                "warning" => Ok(Self::Warning),
+                "blocked" => Ok(Self::Blocked),
+                _ => Err("invalid value".into()),
+            }
+        }
+    }
+    impl ::std::convert::TryFrom<&str> for DiskState {
+        type Error = self::error::ConversionError;
+        fn try_from(value: &str) -> ::std::result::Result<Self, self::error::ConversionError> {
+            value.parse()
+        }
+    }
+    impl ::std::convert::TryFrom<&::std::string::String> for DiskState {
+        type Error = self::error::ConversionError;
+        fn try_from(
+            value: &::std::string::String,
+        ) -> ::std::result::Result<Self, self::error::ConversionError> {
+            value.parse()
+        }
+    }
+    impl ::std::convert::TryFrom<::std::string::String> for DiskState {
+        type Error = self::error::ConversionError;
+        fn try_from(
+            value: ::std::string::String,
+        ) -> ::std::result::Result<Self, self::error::ConversionError> {
+            value.parse()
+        }
+    }
+    #[doc = "The `disk` object of `GET /api/v1/system/quota`."]
+    #[doc = r""]
+    #[doc = r" <details><summary>JSON schema</summary>"]
+    #[doc = r""]
+    #[doc = r" ```json"]
+    #[doc = "{"]
+    #[doc = "  \"description\": \"The `disk` object of `GET /api/v1/system/quota`.\","]
+    #[doc = "  \"type\": \"object\","]
+    #[doc = "  \"required\": ["]
+    #[doc = "    \"block_percent\","]
+    #[doc = "    \"enabled\","]
+    #[doc = "    \"state\","]
+    #[doc = "    \"warn_percent\""]
+    #[doc = "  ],"]
+    #[doc = "  \"properties\": {"]
+    #[doc = "    \"block_percent\": {"]
+    #[doc = "      \"description\": \"`STORAGE_DISK_BLOCK_PERCENT`; `0` is off.\","]
+    #[doc = "      \"type\": \"integer\","]
+    #[doc = "      \"format\": \"int32\","]
+    #[doc = "      \"minimum\": 0.0"]
+    #[doc = "    },"]
+    #[doc = "    \"enabled\": {"]
+    #[doc = "      \"description\": \"Whether any threshold is on and a volume is measured.\","]
+    #[doc = "      \"type\": \"boolean\""]
+    #[doc = "    },"]
+    #[doc = "    \"reading\": {"]
+    #[doc = "      \"$ref\": \"#/components/schemas/DiskReading\""]
+    #[doc = "    },"]
+    #[doc = "    \"state\": {"]
+    #[doc = "      \"$ref\": \"#/components/schemas/DiskState\""]
+    #[doc = "    },"]
+    #[doc = "    \"used_percent\": {"]
+    #[doc = "      \"description\": \"Its usage in percent, two decimals.\","]
+    #[doc = "      \"type\": ["]
+    #[doc = "        \"number\","]
+    #[doc = "        \"null\""]
+    #[doc = "      ],"]
+    #[doc = "      \"format\": \"double\""]
+    #[doc = "    },"]
+    #[doc = "    \"volume\": {"]
+    #[doc = "      \"description\": \"`storage` or `staging`: the fullest volume measured.\","]
+    #[doc = "      \"type\": ["]
+    #[doc = "        \"string\","]
+    #[doc = "        \"null\""]
+    #[doc = "      ]"]
+    #[doc = "    },"]
+    #[doc = "    \"warn_percent\": {"]
+    #[doc = "      \"description\": \"`STORAGE_DISK_WARN_PERCENT`; `0` is off.\","]
+    #[doc = "      \"type\": \"integer\","]
+    #[doc = "      \"format\": \"int32\","]
+    #[doc = "      \"minimum\": 0.0"]
+    #[doc = "    }"]
+    #[doc = "  }"]
+    #[doc = "}"]
+    #[doc = r" ```"]
+    #[doc = r" </details>"]
+    #[derive(:: serde :: Deserialize, :: serde :: Serialize, Clone, Debug)]
+    pub struct DiskStatus {
+        #[doc = "`STORAGE_DISK_BLOCK_PERCENT`; `0` is off."]
+        pub block_percent: i32,
+        #[doc = "Whether any threshold is on and a volume is measured."]
+        pub enabled: bool,
+        #[serde(default, skip_serializing_if = "::std::option::Option::is_none")]
+        pub reading: ::std::option::Option<DiskReading>,
+        pub state: DiskState,
+        #[doc = "Its usage in percent, two decimals."]
+        #[serde(default, skip_serializing_if = "::std::option::Option::is_none")]
+        pub used_percent: ::std::option::Option<f64>,
+        #[doc = "`storage` or `staging`: the fullest volume measured."]
+        #[serde(default, skip_serializing_if = "::std::option::Option::is_none")]
+        pub volume: ::std::option::Option<::std::string::String>,
+        #[doc = "`STORAGE_DISK_WARN_PERCENT`; `0` is off."]
+        pub warn_percent: i32,
+    }
+    impl DiskStatus {
+        pub fn builder() -> builder::DiskStatus {
             Default::default()
         }
     }
@@ -17562,9 +18195,33 @@ pub mod types {
     #[doc = "    \"uuid\""]
     #[doc = "  ],"]
     #[doc = "  \"properties\": {"]
+    #[doc = "    \"active\": {"]
+    #[doc = "      \"type\": ["]
+    #[doc = "        \"boolean\","]
+    #[doc = "        \"null\""]
+    #[doc = "      ]"]
+    #[doc = "    },"]
+    #[doc = "    \"collectionLogic\": {"]
+    #[doc = "      \"type\": ["]
+    #[doc = "        \"string\","]
+    #[doc = "        \"null\""]
+    #[doc = "      ]"]
+    #[doc = "    },"]
     #[doc = "    \"description\": {"]
     #[doc = "      \"type\": ["]
     #[doc = "        \"string\","]
+    #[doc = "        \"null\""]
+    #[doc = "      ]"]
+    #[doc = "    },"]
+    #[doc = "    \"group\": {"]
+    #[doc = "      \"type\": ["]
+    #[doc = "        \"string\","]
+    #[doc = "        \"null\""]
+    #[doc = "      ]"]
+    #[doc = "    },"]
+    #[doc = "    \"isLatest\": {"]
+    #[doc = "      \"type\": ["]
+    #[doc = "        \"boolean\","]
     #[doc = "        \"null\""]
     #[doc = "      ]"]
     #[doc = "    },"]
@@ -17584,6 +18241,15 @@ pub mod types {
     #[doc = "    \"name\": {"]
     #[doc = "      \"type\": \"string\""]
     #[doc = "    },"]
+    #[doc = "    \"parent\": {"]
+    #[doc = "      \"$ref\": \"#/components/schemas/DtProjectParent\""]
+    #[doc = "    },"]
+    #[doc = "    \"purl\": {"]
+    #[doc = "      \"type\": ["]
+    #[doc = "        \"string\","]
+    #[doc = "        \"null\""]
+    #[doc = "      ]"]
+    #[doc = "    },"]
     #[doc = "    \"uuid\": {"]
     #[doc = "      \"type\": \"string\""]
     #[doc = "    },"]
@@ -17600,7 +18266,23 @@ pub mod types {
     #[derive(:: serde :: Deserialize, :: serde :: Serialize, Clone, Debug)]
     pub struct DtProject {
         #[serde(default, skip_serializing_if = "::std::option::Option::is_none")]
+        pub active: ::std::option::Option<bool>,
+        #[serde(
+            rename = "collectionLogic",
+            default,
+            skip_serializing_if = "::std::option::Option::is_none"
+        )]
+        pub collection_logic: ::std::option::Option<::std::string::String>,
+        #[serde(default, skip_serializing_if = "::std::option::Option::is_none")]
         pub description: ::std::option::Option<::std::string::String>,
+        #[serde(default, skip_serializing_if = "::std::option::Option::is_none")]
+        pub group: ::std::option::Option<::std::string::String>,
+        #[serde(
+            rename = "isLatest",
+            default,
+            skip_serializing_if = "::std::option::Option::is_none"
+        )]
+        pub is_latest: ::std::option::Option<bool>,
         #[serde(
             rename = "lastBomImport",
             default,
@@ -17614,6 +18296,10 @@ pub mod types {
         )]
         pub last_bom_import_format: ::std::option::Option<::std::string::String>,
         pub name: ::std::string::String,
+        #[serde(default, skip_serializing_if = "::std::option::Option::is_none")]
+        pub parent: ::std::option::Option<DtProjectParent>,
+        #[serde(default, skip_serializing_if = "::std::option::Option::is_none")]
+        pub purl: ::std::option::Option<::std::string::String>,
         pub uuid: ::std::string::String,
         #[serde(default, skip_serializing_if = "::std::option::Option::is_none")]
         pub version: ::std::option::Option<::std::string::String>,
@@ -17815,6 +18501,33 @@ pub mod types {
     }
     impl DtProjectMetrics {
         pub fn builder() -> builder::DtProjectMetrics {
+            Default::default()
+        }
+    }
+    #[doc = "`DtProjectParent`"]
+    #[doc = r""]
+    #[doc = r" <details><summary>JSON schema</summary>"]
+    #[doc = r""]
+    #[doc = r" ```json"]
+    #[doc = "{"]
+    #[doc = "  \"type\": \"object\","]
+    #[doc = "  \"required\": ["]
+    #[doc = "    \"uuid\""]
+    #[doc = "  ],"]
+    #[doc = "  \"properties\": {"]
+    #[doc = "    \"uuid\": {"]
+    #[doc = "      \"type\": \"string\""]
+    #[doc = "    }"]
+    #[doc = "  }"]
+    #[doc = "}"]
+    #[doc = r" ```"]
+    #[doc = r" </details>"]
+    #[derive(:: serde :: Deserialize, :: serde :: Serialize, Clone, Debug)]
+    pub struct DtProjectParent {
+        pub uuid: ::std::string::String,
+    }
+    impl DtProjectParent {
+        pub fn builder() -> builder::DtProjectParent {
             Default::default()
         }
     }
@@ -19045,8 +19758,6 @@ pub mod types {
     #[doc = "    \"action\","]
     #[doc = "    \"component_scores\","]
     #[doc = "    \"gate_name\","]
-    #[doc = "    \"health_grade\","]
-    #[doc = "    \"health_score\","]
     #[doc = "    \"passed\","]
     #[doc = "    \"violations\""]
     #[doc = "  ],"]
@@ -19061,10 +19772,17 @@ pub mod types {
     #[doc = "      \"type\": \"string\""]
     #[doc = "    },"]
     #[doc = "    \"health_grade\": {"]
-    #[doc = "      \"type\": \"string\""]
+    #[doc = "      \"type\": ["]
+    #[doc = "        \"string\","]
+    #[doc = "        \"null\""]
+    #[doc = "      ]"]
     #[doc = "    },"]
     #[doc = "    \"health_score\": {"]
-    #[doc = "      \"type\": \"integer\","]
+    #[doc = "      \"description\": \"`null` when the artifact is unrated (#5656).\","]
+    #[doc = "      \"type\": ["]
+    #[doc = "        \"integer\","]
+    #[doc = "        \"null\""]
+    #[doc = "      ],"]
     #[doc = "      \"format\": \"int32\""]
     #[doc = "    },"]
     #[doc = "    \"passed\": {"]
@@ -19085,8 +19803,11 @@ pub mod types {
         pub action: ::std::string::String,
         pub component_scores: ::serde_json::Map<::std::string::String, ::serde_json::Value>,
         pub gate_name: ::std::string::String,
-        pub health_grade: ::std::string::String,
-        pub health_score: i32,
+        #[serde(default, skip_serializing_if = "::std::option::Option::is_none")]
+        pub health_grade: ::std::option::Option<::std::string::String>,
+        #[doc = "`null` when the artifact is unrated (#5656)."]
+        #[serde(default, skip_serializing_if = "::std::option::Option::is_none")]
+        pub health_score: ::std::option::Option<i32>,
         pub passed: bool,
         pub violations: ::std::vec::Vec<GateViolationResponse>,
     }
@@ -20057,6 +20778,9 @@ pub mod types {
     #[doc = "        \"null\""]
     #[doc = "      ]"]
     #[doc = "    },"]
+    #[doc = "    \"crypto\": {"]
+    #[doc = "      \"$ref\": \"#/components/schemas/CryptoReport\""]
+    #[doc = "    },"]
     #[doc = "    \"db_pool\": {"]
     #[doc = "      \"$ref\": \"#/components/schemas/DbPoolStats\""]
     #[doc = "    },"]
@@ -20091,6 +20815,8 @@ pub mod types {
         pub checks: HealthChecks,
         #[serde(default, skip_serializing_if = "::std::option::Option::is_none")]
         pub commit: ::std::option::Option<::std::string::String>,
+        #[serde(default, skip_serializing_if = "::std::option::Option::is_none")]
+        pub crypto: ::std::option::Option<CryptoReport>,
         #[serde(default, skip_serializing_if = "::std::option::Option::is_none")]
         pub db_pool: ::std::option::Option<DbPoolStats>,
         pub demo_mode: bool,
@@ -23584,6 +24310,44 @@ pub mod types {
             Default::default()
         }
     }
+    #[doc = "Response body of `POST /api/v1/auth/logout`."]
+    #[doc = r""]
+    #[doc = r" <details><summary>JSON schema</summary>"]
+    #[doc = r""]
+    #[doc = r" ```json"]
+    #[doc = "{"]
+    #[doc = "  \"description\": \"Response body of `POST /api/v1/auth/logout`.\","]
+    #[doc = "  \"type\": \"object\","]
+    #[doc = "  \"properties\": {"]
+    #[doc = "    \"end_session_url\": {"]
+    #[doc = "      \"description\": \"Where to send the browser to end the identity provider's session too\\n(OIDC RP-initiated logout, #6505). Present only when this browser\\nsigned in through an OIDC provider whose `attribute_mapping` sets\\n`rp_initiated_logout: true` (it then holds that login's id_token in an\\nHttpOnly cookie) and the provider's discovery document advertises an\\n`end_session_endpoint`. It carries `client_id`, the login's\\n`id_token_hint`, and the provider's `post_logout_redirect_uri` when\\nthat URI is on an allowed origin. Also answered when the access token\\nhas already expired. The local session is ended either way.\","]
+    #[doc = "      \"type\": ["]
+    #[doc = "        \"string\","]
+    #[doc = "        \"null\""]
+    #[doc = "      ]"]
+    #[doc = "    }"]
+    #[doc = "  }"]
+    #[doc = "}"]
+    #[doc = r" ```"]
+    #[doc = r" </details>"]
+    #[derive(:: serde :: Deserialize, :: serde :: Serialize, Clone, Debug)]
+    pub struct LogoutResponse {
+        #[doc = "Where to send the browser to end the identity provider's session too\n(OIDC RP-initiated logout, #6505). Present only when this browser\nsigned in through an OIDC provider whose `attribute_mapping` sets\n`rp_initiated_logout: true` (it then holds that login's id_token in an\nHttpOnly cookie) and the provider's discovery document advertises an\n`end_session_endpoint`. It carries `client_id`, the login's\n`id_token_hint`, and the provider's `post_logout_redirect_uri` when\nthat URI is on an allowed origin. Also answered when the access token\nhas already expired. The local session is ended either way."]
+        #[serde(default, skip_serializing_if = "::std::option::Option::is_none")]
+        pub end_session_url: ::std::option::Option<::std::string::String>,
+    }
+    impl ::std::default::Default for LogoutResponse {
+        fn default() -> Self {
+            Self {
+                end_session_url: Default::default(),
+            }
+        }
+    }
+    impl LogoutResponse {
+        pub fn builder() -> builder::LogoutResponse {
+            Default::default()
+        }
+    }
     #[doc = "Result of validating a `manifest.json`."]
     #[doc = r""]
     #[doc = r" <details><summary>JSON schema</summary>"]
@@ -26693,6 +27457,14 @@ pub mod types {
     #[doc = "    \"status\""]
     #[doc = "  ],"]
     #[doc = "  \"properties\": {"]
+    #[doc = "    \"backoff_until\": {"]
+    #[doc = "      \"description\": \"When the peer is in transfer backoff; `null` when it is not (#6565).\","]
+    #[doc = "      \"type\": ["]
+    #[doc = "        \"string\","]
+    #[doc = "        \"null\""]
+    #[doc = "      ],"]
+    #[doc = "      \"format\": \"date-time\""]
+    #[doc = "    },"]
     #[doc = "    \"cache_size_bytes\": {"]
     #[doc = "      \"type\": \"integer\","]
     #[doc = "      \"format\": \"int64\""]
@@ -26704,6 +27476,11 @@ pub mod types {
     #[doc = "    \"cache_used_bytes\": {"]
     #[doc = "      \"type\": \"integer\","]
     #[doc = "      \"format\": \"int64\""]
+    #[doc = "    },"]
+    #[doc = "    \"consecutive_failures\": {"]
+    #[doc = "      \"description\": \"Consecutive failed probes or transfers recorded for this peer (#6565).\","]
+    #[doc = "      \"type\": \"integer\","]
+    #[doc = "      \"format\": \"int32\""]
     #[doc = "    },"]
     #[doc = "    \"created_at\": {"]
     #[doc = "      \"type\": \"string\","]
@@ -26744,6 +27521,11 @@ pub mod types {
     #[doc = "    },"]
     #[doc = "    \"status\": {"]
     #[doc = "      \"type\": \"string\""]
+    #[doc = "    },"]
+    #[doc = "    \"transfer_failures_total\": {"]
+    #[doc = "      \"description\": \"Total failed transfers recorded for this peer (#6565).\","]
+    #[doc = "      \"type\": \"integer\","]
+    #[doc = "      \"format\": \"int32\""]
     #[doc = "    }"]
     #[doc = "  }"]
     #[doc = "}"]
@@ -26751,9 +27533,15 @@ pub mod types {
     #[doc = r" </details>"]
     #[derive(:: serde :: Deserialize, :: serde :: Serialize, Clone, Debug)]
     pub struct PeerInstanceResponse {
+        #[doc = "When the peer is in transfer backoff; `null` when it is not (#6565)."]
+        #[serde(default, skip_serializing_if = "::std::option::Option::is_none")]
+        pub backoff_until: ::std::option::Option<::chrono::DateTime<::chrono::offset::Utc>>,
         pub cache_size_bytes: i64,
         pub cache_usage_percent: f64,
         pub cache_used_bytes: i64,
+        #[doc = "Consecutive failed probes or transfers recorded for this peer (#6565)."]
+        #[serde(default, skip_serializing_if = "::std::option::Option::is_none")]
+        pub consecutive_failures: ::std::option::Option<i32>,
         pub created_at: ::chrono::DateTime<::chrono::offset::Utc>,
         pub endpoint_url: ::std::string::String,
         pub id: ::uuid::Uuid,
@@ -26766,6 +27554,9 @@ pub mod types {
         #[serde(default, skip_serializing_if = "::std::option::Option::is_none")]
         pub region: ::std::option::Option<::std::string::String>,
         pub status: ::std::string::String,
+        #[doc = "Total failed transfers recorded for this peer (#6565)."]
+        #[serde(default, skip_serializing_if = "::std::option::Option::is_none")]
+        pub transfer_failures_total: ::std::option::Option<i32>,
     }
     impl PeerInstanceResponse {
         pub fn builder() -> builder::PeerInstanceResponse {
@@ -31414,6 +32205,9 @@ pub mod types {
     #[doc = "    \"transfer_quota\""]
     #[doc = "  ],"]
     #[doc = "  \"properties\": {"]
+    #[doc = "    \"disk\": {"]
+    #[doc = "      \"$ref\": \"#/components/schemas/DiskStatus\""]
+    #[doc = "    },"]
     #[doc = "    \"max_upload_bytes\": {"]
     #[doc = "      \"description\": \"`MAX_UPLOAD_SIZE` in bytes; `0` means no limit.\","]
     #[doc = "      \"type\": \"integer\","]
@@ -31439,6 +32233,8 @@ pub mod types {
     #[doc = r" </details>"]
     #[derive(:: serde :: Deserialize, :: serde :: Serialize, Clone, Debug)]
     pub struct QuotaOverview {
+        #[serde(default, skip_serializing_if = "::std::option::Option::is_none")]
+        pub disk: ::std::option::Option<DiskStatus>,
         #[doc = "`MAX_UPLOAD_SIZE` in bytes; `0` means no limit."]
         pub max_upload_bytes: i64,
         #[doc = "`QUOTA_HELP_URL`, when configured."]
@@ -32085,6 +32881,43 @@ pub mod types {
     }
     impl ReleaseProxyCacheRequest {
         pub fn builder() -> builder::ReleaseProxyCacheRequest {
+            Default::default()
+        }
+    }
+    #[doc = "`ReleaseRequest`"]
+    #[doc = r""]
+    #[doc = r" <details><summary>JSON schema</summary>"]
+    #[doc = r""]
+    #[doc = r" ```json"]
+    #[doc = "{"]
+    #[doc = "  \"type\": \"object\","]
+    #[doc = "  \"properties\": {"]
+    #[doc = "    \"expected_digest\": {"]
+    #[doc = "      \"description\": \"OCI images (#5766): the manifest digest (`sha256:<hex>`) the release\\nwas decided for. When the tag row now names another image, that\\ndigest's held row is released instead and the response names both;\\nthe new image's hold is left in place. Defaults to the digest the row\\nnames when the request is handled.\","]
+    #[doc = "      \"type\": ["]
+    #[doc = "        \"string\","]
+    #[doc = "        \"null\""]
+    #[doc = "      ]"]
+    #[doc = "    }"]
+    #[doc = "  }"]
+    #[doc = "}"]
+    #[doc = r" ```"]
+    #[doc = r" </details>"]
+    #[derive(:: serde :: Deserialize, :: serde :: Serialize, Clone, Debug)]
+    pub struct ReleaseRequest {
+        #[doc = "OCI images (#5766): the manifest digest (`sha256:<hex>`) the release\nwas decided for. When the tag row now names another image, that\ndigest's held row is released instead and the response names both;\nthe new image's hold is left in place. Defaults to the digest the row\nnames when the request is handled."]
+        #[serde(default, skip_serializing_if = "::std::option::Option::is_none")]
+        pub expected_digest: ::std::option::Option<::std::string::String>,
+    }
+    impl ::std::default::Default for ReleaseRequest {
+        fn default() -> Self {
+            Self {
+                expected_digest: Default::default(),
+            }
+        }
+    }
+    impl ReleaseRequest {
+        pub fn builder() -> builder::ReleaseRequest {
             Default::default()
         }
     }
@@ -33167,6 +34000,13 @@ pub mod types {
     #[doc = "        \"null\""]
     #[doc = "      ]"]
     #[doc = "    },"]
+    #[doc = "    \"composer_upstream_search\": {"]
+    #[doc = "      \"description\": \"Composer Remote repositories only (#6332): whether `search.json` is\\nforwarded to the upstream; see\\n`UpdateRepositoryRequest.composer_upstream_search`. Always present on a\\nComposer Remote (`false` when never set), omitted on every other\\nrepository.\","]
+    #[doc = "      \"type\": ["]
+    #[doc = "        \"boolean\","]
+    #[doc = "        \"null\""]
+    #[doc = "      ]"]
+    #[doc = "    },"]
     #[doc = "    \"created_at\": {"]
     #[doc = "      \"type\": \"string\","]
     #[doc = "      \"format\": \"date-time\""]
@@ -33212,6 +34052,16 @@ pub mod types {
     #[doc = "        \"string\","]
     #[doc = "        \"null\""]
     #[doc = "      ]"]
+    #[doc = "    },"]
+    #[doc = "    \"generic_forwarded_query_params\": {"]
+    #[doc = "      \"description\": \"Generic Remote repositories only (#6563): the query parameter names\\nforwarded to the upstream; see\\n`UpdateRepositoryRequest.generic_forwarded_query_params`. Always present\\non a Generic Remote (empty when never set), omitted on every other\\nrepository.\","]
+    #[doc = "      \"type\": ["]
+    #[doc = "        \"array\","]
+    #[doc = "        \"null\""]
+    #[doc = "      ],"]
+    #[doc = "      \"items\": {"]
+    #[doc = "        \"type\": \"string\""]
+    #[doc = "      }"]
     #[doc = "    },"]
     #[doc = "    \"has_trusted_gpg_key\": {"]
     #[doc = "      \"description\": \"Whether a trusted upstream OpenPGP public key is configured for RPM\\ncuration signature verification (#2568). The key material itself is\\nnever returned; this boolean is the only exposure. `false` for repos\\nwith no key set. Populated by the single-repo handlers (create / get /\\nupdate) and the listing; `repo_to_response` alone defaults it to `false`\\n(it is db-less and cannot read the column).\","]
@@ -33453,6 +34303,9 @@ pub mod types {
         #[doc = "Custom Version field for Debian/APT Release files. Omitted from the\nRelease file when `None` or empty."]
         #[serde(default, skip_serializing_if = "::std::option::Option::is_none")]
         pub apt_release_version: ::std::option::Option<::std::string::String>,
+        #[doc = "Composer Remote repositories only (#6332): whether `search.json` is\nforwarded to the upstream; see\n`UpdateRepositoryRequest.composer_upstream_search`. Always present on a\nComposer Remote (`false` when never set), omitted on every other\nrepository."]
+        #[serde(default, skip_serializing_if = "::std::option::Option::is_none")]
+        pub composer_upstream_search: ::std::option::Option<bool>,
         pub created_at: ::chrono::DateTime<::chrono::offset::Utc>,
         #[doc = "Stance applied when no curation rule matches: `allow` or `review`."]
         pub curation_default_action: ::std::string::String,
@@ -33472,6 +34325,10 @@ pub mod types {
         #[doc = "Plugin format key for a WASM-plugin-backed repository (#3070). Such a\nrepository is stored as `format = \"generic\"` plus this key, so it is the\nonly way to tell it apart from a plain generic one. Omitted when the\nrepository uses the built-in handler for `format`."]
         #[serde(default, skip_serializing_if = "::std::option::Option::is_none")]
         pub format_key: ::std::option::Option<::std::string::String>,
+        #[doc = "Generic Remote repositories only (#6563): the query parameter names\nforwarded to the upstream; see\n`UpdateRepositoryRequest.generic_forwarded_query_params`. Always present\non a Generic Remote (empty when never set), omitted on every other\nrepository."]
+        #[serde(default, skip_serializing_if = "::std::option::Option::is_none")]
+        pub generic_forwarded_query_params:
+            ::std::option::Option<::std::vec::Vec<::std::string::String>>,
         #[doc = "Whether a trusted upstream OpenPGP public key is configured for RPM\ncuration signature verification (#2568). The key material itself is\nnever returned; this boolean is the only exposure. `false` for repos\nwith no key set. Populated by the single-repo handlers (create / get /\nupdate) and the listing; `repo_to_response` alone defaults it to `false`\n(it is db-less and cannot read the column)."]
         pub has_trusted_gpg_key: bool,
         pub id: ::uuid::Uuid,
@@ -33860,6 +34717,14 @@ pub mod types {
     #[doc = "      ],"]
     #[doc = "      \"format\": \"int64\""]
     #[doc = "    },"]
+    #[doc = "    \"proxy_cache_cap_bytes\": {"]
+    #[doc = "      \"description\": \"Configured proxy-cache cap of a Remote repository, in bytes (#5226).\\n\\n**Repository-admin only:** `/storage` is also readable by viewers and\\nanonymous callers, but reading the cap itself requires repository\\n`admin`. The field is populated only for callers who could read\\n`GET /{key}/proxy-cache-cap`, and is omitted entirely for everyone else\\n(and when no cap is configured).\","]
+    #[doc = "      \"type\": ["]
+    #[doc = "        \"integer\","]
+    #[doc = "        \"null\""]
+    #[doc = "      ],"]
+    #[doc = "      \"format\": \"int64\""]
+    #[doc = "    },"]
     #[doc = "    \"repository_key\": {"]
     #[doc = "      \"type\": \"string\""]
     #[doc = "    },"]
@@ -33903,6 +34768,9 @@ pub mod types {
         #[doc = "Deduplicated physical footprint within the dedup scope.\n\n**Restricted on cloud (instance-scope) backends:** on a shared-storage\nbackend `physical_bytes`, `unique_bytes`, `shared_bytes` and\n`dedup_ratio` are all cross-tenant-derivable — `shared_bytes =\nphysical_bytes - unique_bytes` reveals whether this repo's blobs are also\nstored by another tenant (a per-blob cross-tenant existence oracle,\n#2560). The whole derivable set is therefore populated only for admins on\ninstance-scope backends, and omitted for repo-authorized non-admins /\nanonymous callers. On `per_repo` (filesystem) backends there is no\ncross-tenant sharing (`shared_bytes == 0` by construction), so all\nfigures are always present."]
         #[serde(default, skip_serializing_if = "::std::option::Option::is_none")]
         pub physical_bytes: ::std::option::Option<i64>,
+        #[doc = "Configured proxy-cache cap of a Remote repository, in bytes (#5226).\n\n**Repository-admin only:** `/storage` is also readable by viewers and\nanonymous callers, but reading the cap itself requires repository\n`admin`. The field is populated only for callers who could read\n`GET /{key}/proxy-cache-cap`, and is omitted entirely for everyone else\n(and when no cap is configured)."]
+        #[serde(default, skip_serializing_if = "::std::option::Option::is_none")]
+        pub proxy_cache_cap_bytes: ::std::option::Option<i64>,
         pub repository_key: ::std::string::String,
         #[doc = "physical_bytes - unique_bytes. Always 0 on filesystem backends (a shared\ndigest in two repos is two files). Restricted on cloud backends — see\n[`physical_bytes`](Self::physical_bytes)."]
         #[serde(default, skip_serializing_if = "::std::option::Option::is_none")]
@@ -37989,6 +38857,59 @@ pub mod types {
             Default::default()
         }
     }
+    #[doc = "The upstream limits of a remote (proxy) repository (#6400). A `PUT`\nreplaces both limits: a field that is omitted, `null` or `0` clears that\nlimit, so send both to change one."]
+    #[doc = r""]
+    #[doc = r" <details><summary>JSON schema</summary>"]
+    #[doc = r""]
+    #[doc = r" ```json"]
+    #[doc = "{"]
+    #[doc = "  \"description\": \"The upstream limits of a remote (proxy) repository (#6400). A `PUT`\\nreplaces both limits: a field that is omitted, `null` or `0` clears that\\nlimit, so send both to change one.\","]
+    #[doc = "  \"type\": \"object\","]
+    #[doc = "  \"properties\": {"]
+    #[doc = "    \"bytes_per_day\": {"]
+    #[doc = "      \"description\": \"Bytes this remote (proxy) repository may read from its upstream per\\nUTC day, counted as they come off the upstream connection (detached\\ncache fills included). Once they are spent, a request that would\\ncontact the upstream gets `429 UPSTREAM_BUDGET_EXCEEDED` with\\n`Retry-After` until the next UTC midnight; cached content keeps\\nserving. A fetch under way when the budget runs out finishes.\\n`null`, `0` or an omitted field is no budget (the default).\","]
+    #[doc = "      \"type\": ["]
+    #[doc = "        \"integer\","]
+    #[doc = "        \"null\""]
+    #[doc = "      ],"]
+    #[doc = "      \"format\": \"int64\","]
+    #[doc = "      \"minimum\": 0.0"]
+    #[doc = "    },"]
+    #[doc = "    \"max_object_bytes\": {"]
+    #[doc = "      \"description\": \"Largest object this remote (proxy) repository reads from its\\nupstream, in bytes, metadata documents included. An upstream response\\nthat advertises a larger `Content-Length` is refused before its body\\nis read with `502 UPSTREAM_OBJECT_TOO_LARGE`. A body without one is\\ncut off once it passes the limit: a buffered read or a stream that has\\nnot started answers the same `502`, a stream already sending ends\\nearly (the client sees a truncated body). The URL is then refused\\nwithout a fetch for a minute. Cached content is not affected.\\n`null`, `0` or an omitted field is no limit (the default).\","]
+    #[doc = "      \"type\": ["]
+    #[doc = "        \"integer\","]
+    #[doc = "        \"null\""]
+    #[doc = "      ],"]
+    #[doc = "      \"format\": \"int64\","]
+    #[doc = "      \"minimum\": 0.0"]
+    #[doc = "    }"]
+    #[doc = "  }"]
+    #[doc = "}"]
+    #[doc = r" ```"]
+    #[doc = r" </details>"]
+    #[derive(:: serde :: Deserialize, :: serde :: Serialize, Clone, Debug)]
+    pub struct SetUpstreamLimitsRequest {
+        #[doc = "Bytes this remote (proxy) repository may read from its upstream per\nUTC day, counted as they come off the upstream connection (detached\ncache fills included). Once they are spent, a request that would\ncontact the upstream gets `429 UPSTREAM_BUDGET_EXCEEDED` with\n`Retry-After` until the next UTC midnight; cached content keeps\nserving. A fetch under way when the budget runs out finishes.\n`null`, `0` or an omitted field is no budget (the default)."]
+        #[serde(default, skip_serializing_if = "::std::option::Option::is_none")]
+        pub bytes_per_day: ::std::option::Option<i64>,
+        #[doc = "Largest object this remote (proxy) repository reads from its\nupstream, in bytes, metadata documents included. An upstream response\nthat advertises a larger `Content-Length` is refused before its body\nis read with `502 UPSTREAM_OBJECT_TOO_LARGE`. A body without one is\ncut off once it passes the limit: a buffered read or a stream that has\nnot started answers the same `502`, a stream already sending ends\nearly (the client sees a truncated body). The URL is then refused\nwithout a fetch for a minute. Cached content is not affected.\n`null`, `0` or an omitted field is no limit (the default)."]
+        #[serde(default, skip_serializing_if = "::std::option::Option::is_none")]
+        pub max_object_bytes: ::std::option::Option<i64>,
+    }
+    impl ::std::default::Default for SetUpstreamLimitsRequest {
+        fn default() -> Self {
+            Self {
+                bytes_per_day: Default::default(),
+                max_object_bytes: Default::default(),
+            }
+        }
+    }
+    impl SetUpstreamLimitsRequest {
+        pub fn builder() -> builder::SetUpstreamLimitsRequest {
+            Default::default()
+        }
+    }
     #[doc = "`SetUpstreamModeRequest`"]
     #[doc = r""]
     #[doc = r" <details><summary>JSON schema</summary>"]
@@ -38969,6 +39890,48 @@ pub mod types {
     }
     impl StaleQuery {
         pub fn builder() -> builder::StaleQuery {
+            Default::default()
+        }
+    }
+    #[doc = "Body of [`start_warm`]."]
+    #[doc = r""]
+    #[doc = r" <details><summary>JSON schema</summary>"]
+    #[doc = r""]
+    #[doc = r" ```json"]
+    #[doc = "{"]
+    #[doc = "  \"description\": \"Body of [`start_warm`].\","]
+    #[doc = "  \"type\": \"object\","]
+    #[doc = "  \"required\": ["]
+    #[doc = "    \"environmentId\""]
+    #[doc = "  ],"]
+    #[doc = "  \"properties\": {"]
+    #[doc = "    \"environmentId\": {"]
+    #[doc = "      \"description\": \"A stored environment's id (`POST /api/v1/repositories/{key}/environments`).\","]
+    #[doc = "      \"type\": \"string\","]
+    #[doc = "      \"format\": \"uuid\""]
+    #[doc = "    },"]
+    #[doc = "    \"platform\": {"]
+    #[doc = "      \"description\": \"Warm only this platform's packages (`linux-64`, ...). Default: every\\nplatform the lockfile resolves.\","]
+    #[doc = "      \"type\": ["]
+    #[doc = "        \"string\","]
+    #[doc = "        \"null\""]
+    #[doc = "      ]"]
+    #[doc = "    }"]
+    #[doc = "  }"]
+    #[doc = "}"]
+    #[doc = r" ```"]
+    #[doc = r" </details>"]
+    #[derive(:: serde :: Deserialize, :: serde :: Serialize, Clone, Debug)]
+    pub struct StartWarmRequest {
+        #[doc = "A stored environment's id (`POST /api/v1/repositories/{key}/environments`)."]
+        #[serde(rename = "environmentId")]
+        pub environment_id: ::uuid::Uuid,
+        #[doc = "Warm only this platform's packages (`linux-64`, ...). Default: every\nplatform the lockfile resolves."]
+        #[serde(default, skip_serializing_if = "::std::option::Option::is_none")]
+        pub platform: ::std::option::Option<::std::string::String>,
+    }
+    impl StartWarmRequest {
+        pub fn builder() -> builder::StartWarmRequest {
             Default::default()
         }
     }
@@ -40439,6 +41402,16 @@ pub mod types {
     #[doc = "      \"type\": \"integer\","]
     #[doc = "      \"format\": \"int32\""]
     #[doc = "    },"]
+    #[doc = "    \"build_retention_days\": {"]
+    #[doc = "      \"description\": \"Build records that finished (or, never finished, were created) more\\nthan this many days ago are deleted hourly, `0` = off. `0..=36500`.\","]
+    #[doc = "      \"type\": \"integer\","]
+    #[doc = "      \"format\": \"int32\""]
+    #[doc = "    },"]
+    #[doc = "    \"build_retention_keep_last\": {"]
+    #[doc = "      \"description\": \"Only the newest this many finished builds per build name and owner are kept,\\napplied hourly, `0` = off. `0..=100000`.\","]
+    #[doc = "      \"type\": \"integer\","]
+    #[doc = "      \"format\": \"int32\""]
+    #[doc = "    },"]
     #[doc = "    \"edge_stale_threshold_minutes\": {"]
     #[doc = "      \"description\": \"Minutes without a heartbeat after which a peer is marked offline, by\\nthe background detector and by `POST /api/v1/admin/cleanup`.\\n`1..=10080`. `PEER_STALE_THRESHOLD_MINUTES` pins it when set.\","]
     #[doc = "      \"type\": \"integer\","]
@@ -40476,6 +41449,12 @@ pub mod types {
         pub audit_retention_days: i32,
         #[doc = "Completed backups `POST /api/v1/admin/cleanup` always keeps. `1..=10000`."]
         pub backup_retention_count: i32,
+        #[doc = "Build records that finished (or, never finished, were created) more\nthan this many days ago are deleted hourly, `0` = off. `0..=36500`."]
+        #[serde(default, skip_serializing_if = "::std::option::Option::is_none")]
+        pub build_retention_days: ::std::option::Option<i32>,
+        #[doc = "Only the newest this many finished builds per build name and owner are kept,\napplied hourly, `0` = off. `0..=100000`."]
+        #[serde(default, skip_serializing_if = "::std::option::Option::is_none")]
+        pub build_retention_keep_last: ::std::option::Option<i32>,
         #[doc = "Minutes without a heartbeat after which a peer is marked offline, by\nthe background detector and by `POST /api/v1/admin/cleanup`.\n`1..=10080`. `PEER_STALE_THRESHOLD_MINUTES` pins it when set."]
         pub edge_stale_threshold_minutes: i32,
         #[doc = "Read-only deployment environment name, sourced from the `ENVIRONMENT`\nconfig value."]
@@ -40892,6 +41871,89 @@ pub mod types {
     }
     impl TicketResponse {
         pub fn builder() -> builder::TicketResponse {
+            Default::default()
+        }
+    }
+    #[doc = "One TLS stack and what it offers."]
+    #[doc = r""]
+    #[doc = r" <details><summary>JSON schema</summary>"]
+    #[doc = r""]
+    #[doc = r" ```json"]
+    #[doc = "{"]
+    #[doc = "  \"description\": \"One TLS stack and what it offers.\","]
+    #[doc = "  \"type\": \"object\","]
+    #[doc = "  \"required\": ["]
+    #[doc = "    \"library\","]
+    #[doc = "    \"used_by\""]
+    #[doc = "  ],"]
+    #[doc = "  \"properties\": {"]
+    #[doc = "    \"error\": {"]
+    #[doc = "      \"description\": \"Why the groups could not be determined. Generic unless\\n`EXPOSE_DETAILED_HEALTH` is on.\","]
+    #[doc = "      \"type\": ["]
+    #[doc = "        \"string\","]
+    #[doc = "        \"null\""]
+    #[doc = "      ]"]
+    #[doc = "    },"]
+    #[doc = "    \"kx_groups\": {"]
+    #[doc = "      \"description\": \"The key exchange groups offered, in preference order. `null` when\\nthey could not be determined (see `error`).\","]
+    #[doc = "      \"type\": ["]
+    #[doc = "        \"array\","]
+    #[doc = "        \"null\""]
+    #[doc = "      ],"]
+    #[doc = "      \"items\": {"]
+    #[doc = "        \"type\": \"string\""]
+    #[doc = "      }"]
+    #[doc = "    },"]
+    #[doc = "    \"library\": {"]
+    #[doc = "      \"description\": \"The library or provider: `ring`, `aws-lc-rs`, `OpenSSL`,\\n`SChannel`, `Security.framework`.\","]
+    #[doc = "      \"type\": \"string\""]
+    #[doc = "    },"]
+    #[doc = "    \"post_quantum\": {"]
+    #[doc = "      \"description\": \"Whether a post-quantum (ML-KEM) group is offered. `null` when the\\ngroups could not be determined.\","]
+    #[doc = "      \"type\": ["]
+    #[doc = "        \"boolean\","]
+    #[doc = "        \"null\""]
+    #[doc = "      ]"]
+    #[doc = "    },"]
+    #[doc = "    \"used_by\": {"]
+    #[doc = "      \"description\": \"The clients that use this path.\","]
+    #[doc = "      \"type\": \"array\","]
+    #[doc = "      \"items\": {"]
+    #[doc = "        \"type\": \"string\""]
+    #[doc = "      }"]
+    #[doc = "    },"]
+    #[doc = "    \"version\": {"]
+    #[doc = "      \"description\": \"The library's version string, when it reports one (OpenSSL). Only\\nserved with `EXPOSE_DETAILED_HEALTH`, because it fingerprints the\\nbuild.\","]
+    #[doc = "      \"type\": ["]
+    #[doc = "        \"string\","]
+    #[doc = "        \"null\""]
+    #[doc = "      ]"]
+    #[doc = "    }"]
+    #[doc = "  }"]
+    #[doc = "}"]
+    #[doc = r" ```"]
+    #[doc = r" </details>"]
+    #[derive(:: serde :: Deserialize, :: serde :: Serialize, Clone, Debug)]
+    pub struct TlsPath {
+        #[doc = "Why the groups could not be determined. Generic unless\n`EXPOSE_DETAILED_HEALTH` is on."]
+        #[serde(default, skip_serializing_if = "::std::option::Option::is_none")]
+        pub error: ::std::option::Option<::std::string::String>,
+        #[doc = "The key exchange groups offered, in preference order. `null` when\nthey could not be determined (see `error`)."]
+        #[serde(default, skip_serializing_if = "::std::option::Option::is_none")]
+        pub kx_groups: ::std::option::Option<::std::vec::Vec<::std::string::String>>,
+        #[doc = "The library or provider: `ring`, `aws-lc-rs`, `OpenSSL`,\n`SChannel`, `Security.framework`."]
+        pub library: ::std::string::String,
+        #[doc = "Whether a post-quantum (ML-KEM) group is offered. `null` when the\ngroups could not be determined."]
+        #[serde(default, skip_serializing_if = "::std::option::Option::is_none")]
+        pub post_quantum: ::std::option::Option<bool>,
+        #[doc = "The clients that use this path."]
+        pub used_by: ::std::vec::Vec<::std::string::String>,
+        #[doc = "The library's version string, when it reports one (OpenSSL). Only\nserved with `EXPOSE_DETAILED_HEALTH`, because it fingerprints the\nbuild."]
+        #[serde(default, skip_serializing_if = "::std::option::Option::is_none")]
+        pub version: ::std::option::Option<::std::string::String>,
+    }
+    impl TlsPath {
+        pub fn builder() -> builder::TlsPath {
             Default::default()
         }
     }
@@ -44413,6 +45475,13 @@ pub mod types {
     #[doc = "        \"null\""]
     #[doc = "      ]"]
     #[doc = "    },"]
+    #[doc = "    \"composer_upstream_search\": {"]
+    #[doc = "      \"description\": \"Composer Remote repositories only (#6332): forward `search.json` to the\\nupstream and merge its hits after the cached ones. Off by default, so no\\nsearch term leaves the instance unless an administrator turns it on for\\nthis Remote. Stored in `repository_config` under\\n`composer_upstream_search`. Refused (400) on any other repository.\","]
+    #[doc = "      \"type\": ["]
+    #[doc = "        \"boolean\","]
+    #[doc = "        \"null\""]
+    #[doc = "      ]"]
+    #[doc = "    },"]
     #[doc = "    \"curation_allow_unverified\": {"]
     #[doc = "      \"description\": \"Update the keyless-sync unverified-ingest opt-in (#2569). When provided,\\nsets `curation_allow_unverified` (`false` restores the fail-closed\\ndefault; `true` opts into legacy unverified ingest). Omit to leave it\\nunchanged.\","]
     #[doc = "      \"type\": ["]
@@ -44460,6 +45529,16 @@ pub mod types {
     #[doc = "        \"string\","]
     #[doc = "        \"null\""]
     #[doc = "      ]"]
+    #[doc = "    },"]
+    #[doc = "    \"generic_forwarded_query_params\": {"]
+    #[doc = "      \"description\": \"Generic Remote repositories only (#6563): the query parameter names\\nforwarded to the upstream on a download, e.g. `[\\\"mode\\\", \\\"include\\\"]` so\\n`dl/?mode=json` reaches `https://go.dev/dl/?mode=json`. Each forwarded\\nvariant is cached on its own, so name only parameters with a small\\nfixed set of values. Off by default (no query is forwarded); an empty\\nlist turns it off again. Matching is exact and case-sensitive. Names\\nare 1 to 64 characters of `[A-Za-z0-9._-]`, at most 16; credentials\\nand the route's own parameters (`ticket`, `version`, `token`,\\n`access_token`, `api_key`, `apikey`, `key`, `auth`, `password`, `sig`,\\n`signature`, `sv`, `se`, `sp`, `X-Amz-*`, `X-Goog-*`) are refused.\\nStored in `repository_config` under `generic_forwarded_query_params`.\\nRefused (400) on any other repository.\","]
+    #[doc = "      \"type\": ["]
+    #[doc = "        \"array\","]
+    #[doc = "        \"null\""]
+    #[doc = "      ],"]
+    #[doc = "      \"items\": {"]
+    #[doc = "        \"type\": \"string\""]
+    #[doc = "      }"]
     #[doc = "    },"]
     #[doc = "    \"index_upstream_url\": {"]
     #[doc = "      \"description\": \"Update the Cargo index upstream URL (stored in `repository_config`).\\nWhen provided, upserts the `index_upstream_url` key for this repository.\","]
@@ -44678,6 +45757,9 @@ pub mod types {
         #[doc = "Custom Version field for Debian/APT Release files. Pass an empty\nstring to remove (omits the field entirely from the Release file).\nStored in `repository_config` under `apt_release_version`."]
         #[serde(default, skip_serializing_if = "::std::option::Option::is_none")]
         pub apt_release_version: ::std::option::Option<::std::string::String>,
+        #[doc = "Composer Remote repositories only (#6332): forward `search.json` to the\nupstream and merge its hits after the cached ones. Off by default, so no\nsearch term leaves the instance unless an administrator turns it on for\nthis Remote. Stored in `repository_config` under\n`composer_upstream_search`. Refused (400) on any other repository."]
+        #[serde(default, skip_serializing_if = "::std::option::Option::is_none")]
+        pub composer_upstream_search: ::std::option::Option<bool>,
         #[doc = "Update the keyless-sync unverified-ingest opt-in (#2569). When provided,\nsets `curation_allow_unverified` (`false` restores the fail-closed\ndefault; `true` opts into legacy unverified ingest). Omit to leave it\nunchanged."]
         #[serde(default, skip_serializing_if = "::std::option::Option::is_none")]
         pub curation_allow_unverified: ::std::option::Option<bool>,
@@ -44698,6 +45780,10 @@ pub mod types {
         #[doc = "Update or clear the description (#4729). Three-way semantics via\n`Option<Option<String>>`: omit the field to leave the stored\ndescription unchanged; send `null` to clear it (store NULL); send a\nstring to set it (the empty string is stored as-is, not as NULL)."]
         #[serde(default, skip_serializing_if = "::std::option::Option::is_none")]
         pub description: ::std::option::Option<::std::string::String>,
+        #[doc = "Generic Remote repositories only (#6563): the query parameter names\nforwarded to the upstream on a download, e.g. `[\"mode\", \"include\"]` so\n`dl/?mode=json` reaches `https://go.dev/dl/?mode=json`. Each forwarded\nvariant is cached on its own, so name only parameters with a small\nfixed set of values. Off by default (no query is forwarded); an empty\nlist turns it off again. Matching is exact and case-sensitive. Names\nare 1 to 64 characters of `[A-Za-z0-9._-]`, at most 16; credentials\nand the route's own parameters (`ticket`, `version`, `token`,\n`access_token`, `api_key`, `apikey`, `key`, `auth`, `password`, `sig`,\n`signature`, `sv`, `se`, `sp`, `X-Amz-*`, `X-Goog-*`) are refused.\nStored in `repository_config` under `generic_forwarded_query_params`.\nRefused (400) on any other repository."]
+        #[serde(default, skip_serializing_if = "::std::option::Option::is_none")]
+        pub generic_forwarded_query_params:
+            ::std::option::Option<::std::vec::Vec<::std::string::String>>,
         #[doc = "Update the Cargo index upstream URL (stored in `repository_config`).\nWhen provided, upserts the `index_upstream_url` key for this repository."]
         #[serde(default, skip_serializing_if = "::std::option::Option::is_none")]
         pub index_upstream_url: ::std::option::Option<::std::string::String>,
@@ -44787,6 +45873,7 @@ pub mod types {
                 apt_label: Default::default(),
                 apt_origin: Default::default(),
                 apt_release_version: Default::default(),
+                composer_upstream_search: Default::default(),
                 curation_allow_unverified: Default::default(),
                 curation_default_action: Default::default(),
                 curation_enabled: Default::default(),
@@ -44794,6 +45881,7 @@ pub mod types {
                 custom_user_agent: Default::default(),
                 debian: Default::default(),
                 description: Default::default(),
+                generic_forwarded_query_params: Default::default(),
                 index_upstream_url: Default::default(),
                 is_public: Default::default(),
                 key: Default::default(),
@@ -45407,6 +46495,20 @@ pub mod types {
     #[doc = "      ],"]
     #[doc = "      \"format\": \"int32\""]
     #[doc = "    },"]
+    #[doc = "    \"build_retention_days\": {"]
+    #[doc = "      \"type\": ["]
+    #[doc = "        \"integer\","]
+    #[doc = "        \"null\""]
+    #[doc = "      ],"]
+    #[doc = "      \"format\": \"int32\""]
+    #[doc = "    },"]
+    #[doc = "    \"build_retention_keep_last\": {"]
+    #[doc = "      \"type\": ["]
+    #[doc = "        \"integer\","]
+    #[doc = "        \"null\""]
+    #[doc = "      ],"]
+    #[doc = "      \"format\": \"int32\""]
+    #[doc = "    },"]
     #[doc = "    \"edge_stale_threshold_minutes\": {"]
     #[doc = "      \"type\": ["]
     #[doc = "        \"integer\","]
@@ -45440,6 +46542,10 @@ pub mod types {
         #[serde(default, skip_serializing_if = "::std::option::Option::is_none")]
         pub backup_retention_count: ::std::option::Option<i32>,
         #[serde(default, skip_serializing_if = "::std::option::Option::is_none")]
+        pub build_retention_days: ::std::option::Option<i32>,
+        #[serde(default, skip_serializing_if = "::std::option::Option::is_none")]
+        pub build_retention_keep_last: ::std::option::Option<i32>,
+        #[serde(default, skip_serializing_if = "::std::option::Option::is_none")]
         pub edge_stale_threshold_minutes: ::std::option::Option<i32>,
         #[doc = "Read-only: accepted only when equal to the value in force."]
         #[serde(default, skip_serializing_if = "::std::option::Option::is_none")]
@@ -45452,6 +46558,8 @@ pub mod types {
             Self {
                 audit_retention_days: Default::default(),
                 backup_retention_count: Default::default(),
+                build_retention_days: Default::default(),
+                build_retention_keep_last: Default::default(),
                 edge_stale_threshold_minutes: Default::default(),
                 max_upload_size_bytes: Default::default(),
                 retention_days: Default::default(),
@@ -45950,6 +47058,74 @@ pub mod types {
     }
     impl UpstreamFilterResponse {
         pub fn builder() -> builder::UpstreamFilterResponse {
+            Default::default()
+        }
+    }
+    #[doc = "`UpstreamLimitsResponse`"]
+    #[doc = r""]
+    #[doc = r" <details><summary>JSON schema</summary>"]
+    #[doc = r""]
+    #[doc = r" ```json"]
+    #[doc = "{"]
+    #[doc = "  \"type\": \"object\","]
+    #[doc = "  \"required\": ["]
+    #[doc = "    \"bytes_today\","]
+    #[doc = "    \"repository_key\","]
+    #[doc = "    \"resets_at\""]
+    #[doc = "  ],"]
+    #[doc = "  \"properties\": {"]
+    #[doc = "    \"bytes_per_day\": {"]
+    #[doc = "      \"description\": \"Daily upstream byte budget, or `null` for none.\","]
+    #[doc = "      \"type\": ["]
+    #[doc = "        \"integer\","]
+    #[doc = "        \"null\""]
+    #[doc = "      ],"]
+    #[doc = "      \"format\": \"int64\","]
+    #[doc = "      \"minimum\": 0.0"]
+    #[doc = "    },"]
+    #[doc = "    \"bytes_today\": {"]
+    #[doc = "      \"description\": \"Bytes recorded against the budget today (UTC). Counted only while a\\nbudget is set; reads still in flight are added within seconds.\","]
+    #[doc = "      \"type\": \"integer\","]
+    #[doc = "      \"format\": \"int64\","]
+    #[doc = "      \"minimum\": 0.0"]
+    #[doc = "    },"]
+    #[doc = "    \"max_object_bytes\": {"]
+    #[doc = "      \"description\": \"Largest upstream object, in bytes, or `null` for no limit.\","]
+    #[doc = "      \"type\": ["]
+    #[doc = "        \"integer\","]
+    #[doc = "        \"null\""]
+    #[doc = "      ],"]
+    #[doc = "      \"format\": \"int64\","]
+    #[doc = "      \"minimum\": 0.0"]
+    #[doc = "    },"]
+    #[doc = "    \"repository_key\": {"]
+    #[doc = "      \"type\": \"string\""]
+    #[doc = "    },"]
+    #[doc = "    \"resets_at\": {"]
+    #[doc = "      \"description\": \"When today's count starts over (the next UTC midnight).\","]
+    #[doc = "      \"type\": \"string\","]
+    #[doc = "      \"format\": \"date-time\""]
+    #[doc = "    }"]
+    #[doc = "  }"]
+    #[doc = "}"]
+    #[doc = r" ```"]
+    #[doc = r" </details>"]
+    #[derive(:: serde :: Deserialize, :: serde :: Serialize, Clone, Debug)]
+    pub struct UpstreamLimitsResponse {
+        #[doc = "Daily upstream byte budget, or `null` for none."]
+        #[serde(default, skip_serializing_if = "::std::option::Option::is_none")]
+        pub bytes_per_day: ::std::option::Option<i64>,
+        #[doc = "Bytes recorded against the budget today (UTC). Counted only while a\nbudget is set; reads still in flight are added within seconds."]
+        pub bytes_today: i64,
+        #[doc = "Largest upstream object, in bytes, or `null` for no limit."]
+        #[serde(default, skip_serializing_if = "::std::option::Option::is_none")]
+        pub max_object_bytes: ::std::option::Option<i64>,
+        pub repository_key: ::std::string::String,
+        #[doc = "When today's count starts over (the next UTC midnight)."]
+        pub resets_at: ::chrono::DateTime<::chrono::offset::Utc>,
+    }
+    impl UpstreamLimitsResponse {
+        pub fn builder() -> builder::UpstreamLimitsResponse {
             Default::default()
         }
     }
@@ -46573,13 +47749,13 @@ pub mod types {
             Default::default()
         }
     }
-    #[doc = "Whether an artifact download through a virtual repository may be served\nby a lower-priority member while a higher-priority Remote member is\nunavailable (#5810). Metadata merges have their own policy\n([`VIRTUAL_METADATA_PARTIAL_CONFIG_KEY`]) and ignore this one."]
+    #[doc = "Whether an artifact download through a virtual repository may be served\nby a lower-priority member while a higher-priority Remote member is\nunavailable (#5810). Maven `maven-metadata.xml` merges honour this setting\ntoo: [`Self::Strict`] answers the retryable 503 for a merge missing an\nunavailable member (#5777). Other metadata merges have their own policy\n([`VIRTUAL_METADATA_PARTIAL_CONFIG_KEY`]) and ignore this one."]
     #[doc = r""]
     #[doc = r" <details><summary>JSON schema</summary>"]
     #[doc = r""]
     #[doc = r" ```json"]
     #[doc = "{"]
-    #[doc = "  \"description\": \"Whether an artifact download through a virtual repository may be served\\nby a lower-priority member while a higher-priority Remote member is\\nunavailable (#5810). Metadata merges have their own policy\\n([`VIRTUAL_METADATA_PARTIAL_CONFIG_KEY`]) and ignore this one.\","]
+    #[doc = "  \"description\": \"Whether an artifact download through a virtual repository may be served\\nby a lower-priority member while a higher-priority Remote member is\\nunavailable (#5810). Maven `maven-metadata.xml` merges honour this setting\\ntoo: [`Self::Strict`] answers the retryable 503 for a merge missing an\\nunavailable member (#5777). Other metadata merges have their own policy\\n([`VIRTUAL_METADATA_PARTIAL_CONFIG_KEY`]) and ignore this one.\","]
     #[doc = "  \"type\": \"string\","]
     #[doc = "  \"enum\": ["]
     #[doc = "    \"available\","]
@@ -46824,6 +48000,329 @@ pub mod types {
     }
     impl VolumeSet {
         pub fn builder() -> builder::VolumeSet {
+            Default::default()
+        }
+    }
+    #[doc = "One engine's vulnerability database."]
+    #[doc = r""]
+    #[doc = r" <details><summary>JSON schema</summary>"]
+    #[doc = r""]
+    #[doc = r" ```json"]
+    #[doc = "{"]
+    #[doc = "  \"description\": \"One engine's vulnerability database.\","]
+    #[doc = "  \"type\": \"object\","]
+    #[doc = "  \"required\": ["]
+    #[doc = "    \"engine\","]
+    #[doc = "    \"scan_types\","]
+    #[doc = "    \"state\""]
+    #[doc = "  ],"]
+    #[doc = "  \"properties\": {"]
+    #[doc = "    \"age_seconds\": {"]
+    #[doc = "      \"description\": \"`checked_at - published_at`, in seconds.\","]
+    #[doc = "      \"type\": ["]
+    #[doc = "        \"integer\","]
+    #[doc = "        \"null\""]
+    #[doc = "      ],"]
+    #[doc = "      \"format\": \"int64\""]
+    #[doc = "    },"]
+    #[doc = "    \"engine\": {"]
+    #[doc = "      \"description\": \"`trivy` or `grype`.\","]
+    #[doc = "      \"type\": \"string\""]
+    #[doc = "    },"]
+    #[doc = "    \"next_update\": {"]
+    #[doc = "      \"description\": \"When the engine's own updater considers the database due (trivy).\","]
+    #[doc = "      \"type\": ["]
+    #[doc = "        \"string\","]
+    #[doc = "        \"null\""]
+    #[doc = "      ],"]
+    #[doc = "      \"format\": \"date-time\""]
+    #[doc = "    },"]
+    #[doc = "    \"offline\": {"]
+    #[doc = "      \"description\": \"The adapter runs with `SCANNER_OFFLINE` (trivy, adapter source only).\","]
+    #[doc = "      \"type\": ["]
+    #[doc = "        \"boolean\","]
+    #[doc = "        \"null\""]
+    #[doc = "      ]"]
+    #[doc = "    },"]
+    #[doc = "    \"published_at\": {"]
+    #[doc = "      \"description\": \"When the database was built upstream.\","]
+    #[doc = "      \"type\": ["]
+    #[doc = "        \"string\","]
+    #[doc = "        \"null\""]
+    #[doc = "      ],"]
+    #[doc = "      \"format\": \"date-time\""]
+    #[doc = "    },"]
+    #[doc = "    \"scan_types\": {"]
+    #[doc = "      \"description\": \"The scan types this engine grades (`image`, `filesystem`, `incus` for\\ntrivy; `grype` for grype).\","]
+    #[doc = "      \"type\": \"array\","]
+    #[doc = "      \"items\": {"]
+    #[doc = "        \"type\": \"string\""]
+    #[doc = "      }"]
+    #[doc = "    },"]
+    #[doc = "    \"source\": {"]
+    #[doc = "      \"$ref\": \"#/components/schemas/VulnDbSource\""]
+    #[doc = "    },"]
+    #[doc = "    \"state\": {"]
+    #[doc = "      \"$ref\": \"#/components/schemas/VulnDbState\""]
+    #[doc = "    },"]
+    #[doc = "    \"version\": {"]
+    #[doc = "      \"description\": \"Database identity, e.g. `trivy-db-v2`, `grype-db-v6.0.2`, when known.\","]
+    #[doc = "      \"type\": ["]
+    #[doc = "        \"string\","]
+    #[doc = "        \"null\""]
+    #[doc = "      ]"]
+    #[doc = "    }"]
+    #[doc = "  }"]
+    #[doc = "}"]
+    #[doc = r" ```"]
+    #[doc = r" </details>"]
+    #[derive(:: serde :: Deserialize, :: serde :: Serialize, Clone, Debug)]
+    pub struct VulnDbEngineStatus {
+        #[doc = "`checked_at - published_at`, in seconds."]
+        #[serde(default, skip_serializing_if = "::std::option::Option::is_none")]
+        pub age_seconds: ::std::option::Option<i64>,
+        #[doc = "`trivy` or `grype`."]
+        pub engine: ::std::string::String,
+        #[doc = "When the engine's own updater considers the database due (trivy)."]
+        #[serde(default, skip_serializing_if = "::std::option::Option::is_none")]
+        pub next_update: ::std::option::Option<::chrono::DateTime<::chrono::offset::Utc>>,
+        #[doc = "The adapter runs with `SCANNER_OFFLINE` (trivy, adapter source only)."]
+        #[serde(default, skip_serializing_if = "::std::option::Option::is_none")]
+        pub offline: ::std::option::Option<bool>,
+        #[doc = "When the database was built upstream."]
+        #[serde(default, skip_serializing_if = "::std::option::Option::is_none")]
+        pub published_at: ::std::option::Option<::chrono::DateTime<::chrono::offset::Utc>>,
+        #[doc = "The scan types this engine grades (`image`, `filesystem`, `incus` for\ntrivy; `grype` for grype)."]
+        pub scan_types: ::std::vec::Vec<::std::string::String>,
+        #[serde(default, skip_serializing_if = "::std::option::Option::is_none")]
+        pub source: ::std::option::Option<VulnDbSource>,
+        pub state: VulnDbState,
+        #[doc = "Database identity, e.g. `trivy-db-v2`, `grype-db-v6.0.2`, when known."]
+        #[serde(default, skip_serializing_if = "::std::option::Option::is_none")]
+        pub version: ::std::option::Option<::std::string::String>,
+    }
+    impl VulnDbEngineStatus {
+        pub fn builder() -> builder::VulnDbEngineStatus {
+            Default::default()
+        }
+    }
+    #[doc = "Where an engine's database facts came from."]
+    #[doc = r""]
+    #[doc = r" <details><summary>JSON schema</summary>"]
+    #[doc = r""]
+    #[doc = r" ```json"]
+    #[doc = "{"]
+    #[doc = "  \"description\": \"Where an engine's database facts came from.\","]
+    #[doc = "  \"type\": \"string\","]
+    #[doc = "  \"enum\": ["]
+    #[doc = "    \"scanner\","]
+    #[doc = "    \"adapter\","]
+    #[doc = "    \"scan_history\""]
+    #[doc = "  ]"]
+    #[doc = "}"]
+    #[doc = r" ```"]
+    #[doc = r" </details>"]
+    #[derive(
+        :: serde :: Deserialize,
+        :: serde :: Serialize,
+        Clone,
+        Copy,
+        Debug,
+        Eq,
+        Hash,
+        Ord,
+        PartialEq,
+        PartialOrd,
+    )]
+    pub enum VulnDbSource {
+        #[serde(rename = "scanner")]
+        Scanner,
+        #[serde(rename = "adapter")]
+        Adapter,
+        #[serde(rename = "scan_history")]
+        ScanHistory,
+    }
+    impl ::std::fmt::Display for VulnDbSource {
+        fn fmt(&self, f: &mut ::std::fmt::Formatter<'_>) -> ::std::fmt::Result {
+            match *self {
+                Self::Scanner => f.write_str("scanner"),
+                Self::Adapter => f.write_str("adapter"),
+                Self::ScanHistory => f.write_str("scan_history"),
+            }
+        }
+    }
+    impl ::std::str::FromStr for VulnDbSource {
+        type Err = self::error::ConversionError;
+        fn from_str(value: &str) -> ::std::result::Result<Self, self::error::ConversionError> {
+            match value {
+                "scanner" => Ok(Self::Scanner),
+                "adapter" => Ok(Self::Adapter),
+                "scan_history" => Ok(Self::ScanHistory),
+                _ => Err("invalid value".into()),
+            }
+        }
+    }
+    impl ::std::convert::TryFrom<&str> for VulnDbSource {
+        type Error = self::error::ConversionError;
+        fn try_from(value: &str) -> ::std::result::Result<Self, self::error::ConversionError> {
+            value.parse()
+        }
+    }
+    impl ::std::convert::TryFrom<&::std::string::String> for VulnDbSource {
+        type Error = self::error::ConversionError;
+        fn try_from(
+            value: &::std::string::String,
+        ) -> ::std::result::Result<Self, self::error::ConversionError> {
+            value.parse()
+        }
+    }
+    impl ::std::convert::TryFrom<::std::string::String> for VulnDbSource {
+        type Error = self::error::ConversionError;
+        fn try_from(
+            value: ::std::string::String,
+        ) -> ::std::result::Result<Self, self::error::ConversionError> {
+            value.parse()
+        }
+    }
+    #[doc = "One engine's database state."]
+    #[doc = r""]
+    #[doc = r" <details><summary>JSON schema</summary>"]
+    #[doc = r""]
+    #[doc = r" ```json"]
+    #[doc = "{"]
+    #[doc = "  \"description\": \"One engine's database state.\","]
+    #[doc = "  \"type\": \"string\","]
+    #[doc = "  \"enum\": ["]
+    #[doc = "    \"ok\","]
+    #[doc = "    \"stale\","]
+    #[doc = "    \"unknown\""]
+    #[doc = "  ]"]
+    #[doc = "}"]
+    #[doc = r" ```"]
+    #[doc = r" </details>"]
+    #[derive(
+        :: serde :: Deserialize,
+        :: serde :: Serialize,
+        Clone,
+        Copy,
+        Debug,
+        Eq,
+        Hash,
+        Ord,
+        PartialEq,
+        PartialOrd,
+    )]
+    pub enum VulnDbState {
+        #[serde(rename = "ok")]
+        Ok,
+        #[serde(rename = "stale")]
+        Stale,
+        #[serde(rename = "unknown")]
+        Unknown,
+    }
+    impl ::std::fmt::Display for VulnDbState {
+        fn fmt(&self, f: &mut ::std::fmt::Formatter<'_>) -> ::std::fmt::Result {
+            match *self {
+                Self::Ok => f.write_str("ok"),
+                Self::Stale => f.write_str("stale"),
+                Self::Unknown => f.write_str("unknown"),
+            }
+        }
+    }
+    impl ::std::str::FromStr for VulnDbState {
+        type Err = self::error::ConversionError;
+        fn from_str(value: &str) -> ::std::result::Result<Self, self::error::ConversionError> {
+            match value {
+                "ok" => Ok(Self::Ok),
+                "stale" => Ok(Self::Stale),
+                "unknown" => Ok(Self::Unknown),
+                _ => Err("invalid value".into()),
+            }
+        }
+    }
+    impl ::std::convert::TryFrom<&str> for VulnDbState {
+        type Error = self::error::ConversionError;
+        fn try_from(value: &str) -> ::std::result::Result<Self, self::error::ConversionError> {
+            value.parse()
+        }
+    }
+    impl ::std::convert::TryFrom<&::std::string::String> for VulnDbState {
+        type Error = self::error::ConversionError;
+        fn try_from(
+            value: &::std::string::String,
+        ) -> ::std::result::Result<Self, self::error::ConversionError> {
+            value.parse()
+        }
+    }
+    impl ::std::convert::TryFrom<::std::string::String> for VulnDbState {
+        type Error = self::error::ConversionError;
+        fn try_from(
+            value: ::std::string::String,
+        ) -> ::std::result::Result<Self, self::error::ConversionError> {
+            value.parse()
+        }
+    }
+    #[doc = "`GET /api/v1/admin/security/vuln-db`."]
+    #[doc = r""]
+    #[doc = r" <details><summary>JSON schema</summary>"]
+    #[doc = r""]
+    #[doc = r" ```json"]
+    #[doc = "{"]
+    #[doc = "  \"description\": \"`GET /api/v1/admin/security/vuln-db`.\","]
+    #[doc = "  \"type\": \"object\","]
+    #[doc = "  \"required\": ["]
+    #[doc = "    \"affects_verdicts\","]
+    #[doc = "    \"any_stale\","]
+    #[doc = "    \"checked_at\","]
+    #[doc = "    \"engines\""]
+    #[doc = "  ],"]
+    #[doc = "  \"properties\": {"]
+    #[doc = "    \"affects_verdicts\": {"]
+    #[doc = "      \"description\": \"Always `false`: a stale database is reported, it never changes a\\nscan verdict, quarantine decision or grade.\","]
+    #[doc = "      \"type\": \"boolean\""]
+    #[doc = "    },"]
+    #[doc = "    \"any_stale\": {"]
+    #[doc = "      \"description\": \"True when any engine is `stale`.\","]
+    #[doc = "      \"type\": \"boolean\""]
+    #[doc = "    },"]
+    #[doc = "    \"checked_at\": {"]
+    #[doc = "      \"description\": \"When this report was computed. Reused for up to 60 seconds.\","]
+    #[doc = "      \"type\": \"string\","]
+    #[doc = "      \"format\": \"date-time\""]
+    #[doc = "    },"]
+    #[doc = "    \"engines\": {"]
+    #[doc = "      \"type\": \"array\","]
+    #[doc = "      \"items\": {"]
+    #[doc = "        \"$ref\": \"#/components/schemas/VulnDbEngineStatus\""]
+    #[doc = "      }"]
+    #[doc = "    },"]
+    #[doc = "    \"max_age_seconds\": {"]
+    #[doc = "      \"description\": \"`SCAN_VULN_DB_MAX_AGE_HOURS` in seconds; `None` when the check is off.\","]
+    #[doc = "      \"type\": ["]
+    #[doc = "        \"integer\","]
+    #[doc = "        \"null\""]
+    #[doc = "      ],"]
+    #[doc = "      \"format\": \"int64\""]
+    #[doc = "    }"]
+    #[doc = "  }"]
+    #[doc = "}"]
+    #[doc = r" ```"]
+    #[doc = r" </details>"]
+    #[derive(:: serde :: Deserialize, :: serde :: Serialize, Clone, Debug)]
+    pub struct VulnDbStatusReport {
+        #[doc = "Always `false`: a stale database is reported, it never changes a\nscan verdict, quarantine decision or grade."]
+        pub affects_verdicts: bool,
+        #[doc = "True when any engine is `stale`."]
+        pub any_stale: bool,
+        #[doc = "When this report was computed. Reused for up to 60 seconds."]
+        pub checked_at: ::chrono::DateTime<::chrono::offset::Utc>,
+        pub engines: ::std::vec::Vec<VulnDbEngineStatus>,
+        #[doc = "`SCAN_VULN_DB_MAX_AGE_HOURS` in seconds; `None` when the check is off."]
+        #[serde(default, skip_serializing_if = "::std::option::Option::is_none")]
+        pub max_age_seconds: ::std::option::Option<i64>,
+    }
+    impl VulnDbStatusReport {
+        pub fn builder() -> builder::VulnDbStatusReport {
             Default::default()
         }
     }
@@ -49780,6 +51279,256 @@ pub mod types {
             }
         }
         #[derive(Clone, Debug)]
+        pub struct AliasMapStatus {
+            age_seconds: ::std::result::Result<::std::option::Option<i64>, ::std::string::String>,
+            builtin_fallback: ::std::result::Result<bool, ::std::string::String>,
+            checked_at: ::std::result::Result<
+                ::chrono::DateTime<::chrono::offset::Utc>,
+                ::std::string::String,
+            >,
+            fetched_at: ::std::result::Result<
+                ::std::option::Option<::chrono::DateTime<::chrono::offset::Utc>>,
+                ::std::string::String,
+            >,
+            last_attempt_at: ::std::result::Result<
+                ::std::option::Option<::chrono::DateTime<::chrono::offset::Utc>>,
+                ::std::string::String,
+            >,
+            last_error: ::std::result::Result<
+                ::std::option::Option<::std::string::String>,
+                ::std::string::String,
+            >,
+            last_success_at: ::std::result::Result<
+                ::std::option::Option<::chrono::DateTime<::chrono::offset::Utc>>,
+                ::std::string::String,
+            >,
+            loaded_entries: ::std::result::Result<u64, ::std::string::String>,
+            max_age_seconds:
+                ::std::result::Result<::std::option::Option<i64>, ::std::string::String>,
+            refresh_url: ::std::result::Result<
+                ::std::option::Option<::std::string::String>,
+                ::std::string::String,
+            >,
+            rejected_entries: ::std::result::Result<u64, ::std::string::String>,
+            source: ::std::result::Result<
+                ::std::option::Option<::std::string::String>,
+                ::std::string::String,
+            >,
+            stale: ::std::result::Result<bool, ::std::string::String>,
+            state: ::std::result::Result<super::AliasMapState, ::std::string::String>,
+        }
+        impl ::std::default::Default for AliasMapStatus {
+            fn default() -> Self {
+                Self {
+                    age_seconds: Ok(Default::default()),
+                    builtin_fallback: Err("no value supplied for builtin_fallback".to_string()),
+                    checked_at: Err("no value supplied for checked_at".to_string()),
+                    fetched_at: Ok(Default::default()),
+                    last_attempt_at: Ok(Default::default()),
+                    last_error: Ok(Default::default()),
+                    last_success_at: Ok(Default::default()),
+                    loaded_entries: Err("no value supplied for loaded_entries".to_string()),
+                    max_age_seconds: Ok(Default::default()),
+                    refresh_url: Ok(Default::default()),
+                    rejected_entries: Err("no value supplied for rejected_entries".to_string()),
+                    source: Ok(Default::default()),
+                    stale: Err("no value supplied for stale".to_string()),
+                    state: Err("no value supplied for state".to_string()),
+                }
+            }
+        }
+        impl AliasMapStatus {
+            pub fn age_seconds<T>(mut self, value: T) -> Self
+            where
+                T: ::std::convert::TryInto<::std::option::Option<i64>>,
+                T::Error: ::std::fmt::Display,
+            {
+                self.age_seconds = value
+                    .try_into()
+                    .map_err(|e| format!("error converting supplied value for age_seconds: {e}"));
+                self
+            }
+            pub fn builtin_fallback<T>(mut self, value: T) -> Self
+            where
+                T: ::std::convert::TryInto<bool>,
+                T::Error: ::std::fmt::Display,
+            {
+                self.builtin_fallback = value.try_into().map_err(|e| {
+                    format!("error converting supplied value for builtin_fallback: {e}")
+                });
+                self
+            }
+            pub fn checked_at<T>(mut self, value: T) -> Self
+            where
+                T: ::std::convert::TryInto<::chrono::DateTime<::chrono::offset::Utc>>,
+                T::Error: ::std::fmt::Display,
+            {
+                self.checked_at = value
+                    .try_into()
+                    .map_err(|e| format!("error converting supplied value for checked_at: {e}"));
+                self
+            }
+            pub fn fetched_at<T>(mut self, value: T) -> Self
+            where
+                T: ::std::convert::TryInto<
+                        ::std::option::Option<::chrono::DateTime<::chrono::offset::Utc>>,
+                    >,
+                T::Error: ::std::fmt::Display,
+            {
+                self.fetched_at = value
+                    .try_into()
+                    .map_err(|e| format!("error converting supplied value for fetched_at: {e}"));
+                self
+            }
+            pub fn last_attempt_at<T>(mut self, value: T) -> Self
+            where
+                T: ::std::convert::TryInto<
+                        ::std::option::Option<::chrono::DateTime<::chrono::offset::Utc>>,
+                    >,
+                T::Error: ::std::fmt::Display,
+            {
+                self.last_attempt_at = value.try_into().map_err(|e| {
+                    format!("error converting supplied value for last_attempt_at: {e}")
+                });
+                self
+            }
+            pub fn last_error<T>(mut self, value: T) -> Self
+            where
+                T: ::std::convert::TryInto<::std::option::Option<::std::string::String>>,
+                T::Error: ::std::fmt::Display,
+            {
+                self.last_error = value
+                    .try_into()
+                    .map_err(|e| format!("error converting supplied value for last_error: {e}"));
+                self
+            }
+            pub fn last_success_at<T>(mut self, value: T) -> Self
+            where
+                T: ::std::convert::TryInto<
+                        ::std::option::Option<::chrono::DateTime<::chrono::offset::Utc>>,
+                    >,
+                T::Error: ::std::fmt::Display,
+            {
+                self.last_success_at = value.try_into().map_err(|e| {
+                    format!("error converting supplied value for last_success_at: {e}")
+                });
+                self
+            }
+            pub fn loaded_entries<T>(mut self, value: T) -> Self
+            where
+                T: ::std::convert::TryInto<u64>,
+                T::Error: ::std::fmt::Display,
+            {
+                self.loaded_entries = value.try_into().map_err(|e| {
+                    format!("error converting supplied value for loaded_entries: {e}")
+                });
+                self
+            }
+            pub fn max_age_seconds<T>(mut self, value: T) -> Self
+            where
+                T: ::std::convert::TryInto<::std::option::Option<i64>>,
+                T::Error: ::std::fmt::Display,
+            {
+                self.max_age_seconds = value.try_into().map_err(|e| {
+                    format!("error converting supplied value for max_age_seconds: {e}")
+                });
+                self
+            }
+            pub fn refresh_url<T>(mut self, value: T) -> Self
+            where
+                T: ::std::convert::TryInto<::std::option::Option<::std::string::String>>,
+                T::Error: ::std::fmt::Display,
+            {
+                self.refresh_url = value
+                    .try_into()
+                    .map_err(|e| format!("error converting supplied value for refresh_url: {e}"));
+                self
+            }
+            pub fn rejected_entries<T>(mut self, value: T) -> Self
+            where
+                T: ::std::convert::TryInto<u64>,
+                T::Error: ::std::fmt::Display,
+            {
+                self.rejected_entries = value.try_into().map_err(|e| {
+                    format!("error converting supplied value for rejected_entries: {e}")
+                });
+                self
+            }
+            pub fn source<T>(mut self, value: T) -> Self
+            where
+                T: ::std::convert::TryInto<::std::option::Option<::std::string::String>>,
+                T::Error: ::std::fmt::Display,
+            {
+                self.source = value
+                    .try_into()
+                    .map_err(|e| format!("error converting supplied value for source: {e}"));
+                self
+            }
+            pub fn stale<T>(mut self, value: T) -> Self
+            where
+                T: ::std::convert::TryInto<bool>,
+                T::Error: ::std::fmt::Display,
+            {
+                self.stale = value
+                    .try_into()
+                    .map_err(|e| format!("error converting supplied value for stale: {e}"));
+                self
+            }
+            pub fn state<T>(mut self, value: T) -> Self
+            where
+                T: ::std::convert::TryInto<super::AliasMapState>,
+                T::Error: ::std::fmt::Display,
+            {
+                self.state = value
+                    .try_into()
+                    .map_err(|e| format!("error converting supplied value for state: {e}"));
+                self
+            }
+        }
+        impl ::std::convert::TryFrom<AliasMapStatus> for super::AliasMapStatus {
+            type Error = super::error::ConversionError;
+            fn try_from(
+                value: AliasMapStatus,
+            ) -> ::std::result::Result<Self, super::error::ConversionError> {
+                Ok(Self {
+                    age_seconds: value.age_seconds?,
+                    builtin_fallback: value.builtin_fallback?,
+                    checked_at: value.checked_at?,
+                    fetched_at: value.fetched_at?,
+                    last_attempt_at: value.last_attempt_at?,
+                    last_error: value.last_error?,
+                    last_success_at: value.last_success_at?,
+                    loaded_entries: value.loaded_entries?,
+                    max_age_seconds: value.max_age_seconds?,
+                    refresh_url: value.refresh_url?,
+                    rejected_entries: value.rejected_entries?,
+                    source: value.source?,
+                    stale: value.stale?,
+                    state: value.state?,
+                })
+            }
+        }
+        impl ::std::convert::From<super::AliasMapStatus> for AliasMapStatus {
+            fn from(value: super::AliasMapStatus) -> Self {
+                Self {
+                    age_seconds: Ok(value.age_seconds),
+                    builtin_fallback: Ok(value.builtin_fallback),
+                    checked_at: Ok(value.checked_at),
+                    fetched_at: Ok(value.fetched_at),
+                    last_attempt_at: Ok(value.last_attempt_at),
+                    last_error: Ok(value.last_error),
+                    last_success_at: Ok(value.last_success_at),
+                    loaded_entries: Ok(value.loaded_entries),
+                    max_age_seconds: Ok(value.max_age_seconds),
+                    refresh_url: Ok(value.refresh_url),
+                    rejected_entries: Ok(value.rejected_entries),
+                    source: Ok(value.source),
+                    stale: Ok(value.stale),
+                    state: Ok(value.state),
+                }
+            }
+        }
+        #[derive(Clone, Debug)]
         pub struct AllowlistEntry {
             name: ::std::result::Result<::std::string::String, ::std::string::String>,
             subdirs: ::std::result::Result<
@@ -51137,8 +52886,11 @@ pub mod types {
             checks_passed: ::std::result::Result<i32, ::std::string::String>,
             checks_total: ::std::result::Result<i32, ::std::string::String>,
             critical_issues: ::std::result::Result<i32, ::std::string::String>,
-            health_grade: ::std::result::Result<::std::string::String, ::std::string::String>,
-            health_score: ::std::result::Result<i32, ::std::string::String>,
+            health_grade: ::std::result::Result<
+                ::std::option::Option<::std::string::String>,
+                ::std::string::String,
+            >,
+            health_score: ::std::result::Result<::std::option::Option<i32>, ::std::string::String>,
             last_checked_at: ::std::result::Result<
                 ::std::option::Option<::chrono::DateTime<::chrono::offset::Utc>>,
                 ::std::string::String,
@@ -51159,8 +52911,8 @@ pub mod types {
                     checks_passed: Err("no value supplied for checks_passed".to_string()),
                     checks_total: Err("no value supplied for checks_total".to_string()),
                     critical_issues: Err("no value supplied for critical_issues".to_string()),
-                    health_grade: Err("no value supplied for health_grade".to_string()),
-                    health_score: Err("no value supplied for health_score".to_string()),
+                    health_grade: Ok(Default::default()),
+                    health_score: Ok(Default::default()),
                     last_checked_at: Ok(Default::default()),
                     license_score: Ok(Default::default()),
                     metadata_score: Ok(Default::default()),
@@ -51223,7 +52975,7 @@ pub mod types {
             }
             pub fn health_grade<T>(mut self, value: T) -> Self
             where
-                T: ::std::convert::TryInto<::std::string::String>,
+                T: ::std::convert::TryInto<::std::option::Option<::std::string::String>>,
                 T::Error: ::std::fmt::Display,
             {
                 self.health_grade = value
@@ -51233,7 +52985,7 @@ pub mod types {
             }
             pub fn health_score<T>(mut self, value: T) -> Self
             where
-                T: ::std::convert::TryInto<i32>,
+                T: ::std::convert::TryInto<::std::option::Option<i32>>,
                 T::Error: ::std::fmt::Display,
             {
                 self.health_score = value
@@ -67949,6 +69701,8 @@ pub mod types {
                 ::std::option::Option<::std::string::String>,
                 ::std::string::String,
             >,
+            composer_upstream_search:
+                ::std::result::Result<::std::option::Option<bool>, ::std::string::String>,
             curation_allow_unverified:
                 ::std::result::Result<::std::option::Option<bool>, ::std::string::String>,
             curation_default_action: ::std::result::Result<
@@ -67980,6 +69734,10 @@ pub mod types {
             format: ::std::result::Result<::std::string::String, ::std::string::String>,
             format_key: ::std::result::Result<
                 ::std::option::Option<::std::string::String>,
+                ::std::string::String,
+            >,
+            generic_forwarded_query_params: ::std::result::Result<
+                ::std::option::Option<::std::vec::Vec<::std::string::String>>,
                 ::std::string::String,
             >,
             index_upstream_url: ::std::result::Result<
@@ -68097,6 +69855,7 @@ pub mod types {
                     apt_label: Ok(Default::default()),
                     apt_origin: Ok(Default::default()),
                     apt_release_version: Ok(Default::default()),
+                    composer_upstream_search: Ok(Default::default()),
                     curation_allow_unverified: Ok(Default::default()),
                     curation_default_action: Ok(Default::default()),
                     curation_enabled: Ok(Default::default()),
@@ -68107,6 +69866,7 @@ pub mod types {
                     egress_proxy: Ok(Default::default()),
                     format: Err("no value supplied for format".to_string()),
                     format_key: Ok(Default::default()),
+                    generic_forwarded_query_params: Ok(Default::default()),
                     index_upstream_url: Ok(Default::default()),
                     is_public: Ok(Default::default()),
                     key: Err("no value supplied for key".to_string()),
@@ -68200,6 +69960,16 @@ pub mod types {
             {
                 self.apt_release_version = value.try_into().map_err(|e| {
                     format!("error converting supplied value for apt_release_version: {e}")
+                });
+                self
+            }
+            pub fn composer_upstream_search<T>(mut self, value: T) -> Self
+            where
+                T: ::std::convert::TryInto<::std::option::Option<bool>>,
+                T::Error: ::std::fmt::Display,
+            {
+                self.composer_upstream_search = value.try_into().map_err(|e| {
+                    format!("error converting supplied value for composer_upstream_search: {e}")
                 });
                 self
             }
@@ -68303,6 +70073,20 @@ pub mod types {
                 self.format_key = value
                     .try_into()
                     .map_err(|e| format!("error converting supplied value for format_key: {e}"));
+                self
+            }
+            pub fn generic_forwarded_query_params<T>(mut self, value: T) -> Self
+            where
+                T: ::std::convert::TryInto<
+                        ::std::option::Option<::std::vec::Vec<::std::string::String>>,
+                    >,
+                T::Error: ::std::fmt::Display,
+            {
+                self.generic_forwarded_query_params = value.try_into().map_err(|e| {
+                    format!(
+                        "error converting supplied value for generic_forwarded_query_params: {e}"
+                    )
+                });
                 self
             }
             pub fn index_upstream_url<T>(mut self, value: T) -> Self
@@ -68678,6 +70462,7 @@ pub mod types {
                     apt_label: value.apt_label?,
                     apt_origin: value.apt_origin?,
                     apt_release_version: value.apt_release_version?,
+                    composer_upstream_search: value.composer_upstream_search?,
                     curation_allow_unverified: value.curation_allow_unverified?,
                     curation_default_action: value.curation_default_action?,
                     curation_enabled: value.curation_enabled?,
@@ -68688,6 +70473,7 @@ pub mod types {
                     egress_proxy: value.egress_proxy?,
                     format: value.format?,
                     format_key: value.format_key?,
+                    generic_forwarded_query_params: value.generic_forwarded_query_params?,
                     index_upstream_url: value.index_upstream_url?,
                     is_public: value.is_public?,
                     key: value.key?,
@@ -68736,6 +70522,7 @@ pub mod types {
                     apt_label: Ok(value.apt_label),
                     apt_origin: Ok(value.apt_origin),
                     apt_release_version: Ok(value.apt_release_version),
+                    composer_upstream_search: Ok(value.composer_upstream_search),
                     curation_allow_unverified: Ok(value.curation_allow_unverified),
                     curation_default_action: Ok(value.curation_default_action),
                     curation_enabled: Ok(value.curation_enabled),
@@ -68746,6 +70533,7 @@ pub mod types {
                     egress_proxy: Ok(value.egress_proxy),
                     format: Ok(value.format),
                     format_key: Ok(value.format_key),
+                    generic_forwarded_query_params: Ok(value.generic_forwarded_query_params),
                     index_upstream_url: Ok(value.index_upstream_url),
                     is_public: Ok(value.is_public),
                     key: Ok(value.key),
@@ -69342,6 +71130,10 @@ pub mod types {
                 ::std::option::Option<::std::string::String>,
                 ::std::string::String,
             >,
+            indexed_at: ::std::result::Result<
+                ::std::option::Option<::chrono::DateTime<::chrono::offset::Utc>>,
+                ::std::string::String,
+            >,
             package_description: ::std::result::Result<
                 ::std::option::Option<::std::string::String>,
                 ::std::string::String,
@@ -69367,6 +71159,7 @@ pub mod types {
                     checksum_sha256: Err("no value supplied for checksum_sha256".to_string()),
                     chunk_size: Ok(Default::default()),
                     content_type: Ok(Default::default()),
+                    indexed_at: Ok(Default::default()),
                     package_description: Ok(Default::default()),
                     package_metadata: Ok(Default::default()),
                     repository_key: Err("no value supplied for repository_key".to_string()),
@@ -69466,6 +71259,18 @@ pub mod types {
                     .map_err(|e| format!("error converting supplied value for content_type: {e}"));
                 self
             }
+            pub fn indexed_at<T>(mut self, value: T) -> Self
+            where
+                T: ::std::convert::TryInto<
+                        ::std::option::Option<::chrono::DateTime<::chrono::offset::Utc>>,
+                    >,
+                T::Error: ::std::fmt::Display,
+            {
+                self.indexed_at = value
+                    .try_into()
+                    .map_err(|e| format!("error converting supplied value for indexed_at: {e}"));
+                self
+            }
             pub fn package_description<T>(mut self, value: T) -> Self
             where
                 T: ::std::convert::TryInto<::std::option::Option<::std::string::String>>,
@@ -69532,6 +71337,7 @@ pub mod types {
                     checksum_sha256: value.checksum_sha256?,
                     chunk_size: value.chunk_size?,
                     content_type: value.content_type?,
+                    indexed_at: value.indexed_at?,
                     package_description: value.package_description?,
                     package_metadata: value.package_metadata?,
                     repository_key: value.repository_key?,
@@ -69552,6 +71358,7 @@ pub mod types {
                     checksum_sha256: Ok(value.checksum_sha256),
                     chunk_size: Ok(value.chunk_size),
                     content_type: Ok(value.content_type),
+                    indexed_at: Ok(value.indexed_at),
                     package_description: Ok(value.package_description),
                     package_metadata: Ok(value.package_metadata),
                     repository_key: Ok(value.repository_key),
@@ -70141,6 +71948,12 @@ pub mod types {
             expires_in_days:
                 ::std::result::Result<::std::option::Option<i64>, ::std::string::String>,
             name: ::std::result::Result<::std::string::String, ::std::string::String>,
+            repo_selector: ::std::result::Result<
+                ::std::option::Option<
+                    ::serde_json::Map<::std::string::String, ::serde_json::Value>,
+                >,
+                ::std::string::String,
+            >,
             scopes: ::std::result::Result<
                 ::std::vec::Vec<::std::string::String>,
                 ::std::string::String,
@@ -70151,6 +71964,7 @@ pub mod types {
                 Self {
                     expires_in_days: Ok(Default::default()),
                     name: Err("no value supplied for name".to_string()),
+                    repo_selector: Ok(Default::default()),
                     scopes: Err("no value supplied for scopes".to_string()),
                 }
             }
@@ -70176,6 +71990,20 @@ pub mod types {
                     .map_err(|e| format!("error converting supplied value for name: {e}"));
                 self
             }
+            pub fn repo_selector<T>(mut self, value: T) -> Self
+            where
+                T: ::std::convert::TryInto<
+                        ::std::option::Option<
+                            ::serde_json::Map<::std::string::String, ::serde_json::Value>,
+                        >,
+                    >,
+                T::Error: ::std::fmt::Display,
+            {
+                self.repo_selector = value
+                    .try_into()
+                    .map_err(|e| format!("error converting supplied value for repo_selector: {e}"));
+                self
+            }
             pub fn scopes<T>(mut self, value: T) -> Self
             where
                 T: ::std::convert::TryInto<::std::vec::Vec<::std::string::String>>,
@@ -70195,6 +72023,7 @@ pub mod types {
                 Ok(Self {
                     expires_in_days: value.expires_in_days?,
                     name: value.name?,
+                    repo_selector: value.repo_selector?,
                     scopes: value.scopes?,
                 })
             }
@@ -70204,6 +72033,7 @@ pub mod types {
                 Self {
                     expires_in_days: Ok(value.expires_in_days),
                     name: Ok(value.name),
+                    repo_selector: Ok(value.repo_selector),
                     scopes: Ok(value.scopes),
                 }
             }
@@ -70717,6 +72547,74 @@ pub mod types {
                     id: Ok(value.id),
                     name: Ok(value.name),
                     updated_at: Ok(value.updated_at),
+                }
+            }
+        }
+        #[derive(Clone, Debug)]
+        pub struct CryptoReport {
+            native_tls: ::std::result::Result<super::TlsPath, ::std::string::String>,
+            postgres: ::std::result::Result<super::TlsPath, ::std::string::String>,
+            rustls: ::std::result::Result<super::TlsPath, ::std::string::String>,
+        }
+        impl ::std::default::Default for CryptoReport {
+            fn default() -> Self {
+                Self {
+                    native_tls: Err("no value supplied for native_tls".to_string()),
+                    postgres: Err("no value supplied for postgres".to_string()),
+                    rustls: Err("no value supplied for rustls".to_string()),
+                }
+            }
+        }
+        impl CryptoReport {
+            pub fn native_tls<T>(mut self, value: T) -> Self
+            where
+                T: ::std::convert::TryInto<super::TlsPath>,
+                T::Error: ::std::fmt::Display,
+            {
+                self.native_tls = value
+                    .try_into()
+                    .map_err(|e| format!("error converting supplied value for native_tls: {e}"));
+                self
+            }
+            pub fn postgres<T>(mut self, value: T) -> Self
+            where
+                T: ::std::convert::TryInto<super::TlsPath>,
+                T::Error: ::std::fmt::Display,
+            {
+                self.postgres = value
+                    .try_into()
+                    .map_err(|e| format!("error converting supplied value for postgres: {e}"));
+                self
+            }
+            pub fn rustls<T>(mut self, value: T) -> Self
+            where
+                T: ::std::convert::TryInto<super::TlsPath>,
+                T::Error: ::std::fmt::Display,
+            {
+                self.rustls = value
+                    .try_into()
+                    .map_err(|e| format!("error converting supplied value for rustls: {e}"));
+                self
+            }
+        }
+        impl ::std::convert::TryFrom<CryptoReport> for super::CryptoReport {
+            type Error = super::error::ConversionError;
+            fn try_from(
+                value: CryptoReport,
+            ) -> ::std::result::Result<Self, super::error::ConversionError> {
+                Ok(Self {
+                    native_tls: value.native_tls?,
+                    postgres: value.postgres?,
+                    rustls: value.rustls?,
+                })
+            }
+        }
+        impl ::std::convert::From<super::CryptoReport> for CryptoReport {
+            fn from(value: super::CryptoReport) -> Self {
+                Self {
+                    native_tls: Ok(value.native_tls),
+                    postgres: Ok(value.postgres),
+                    rustls: Ok(value.rustls),
                 }
             }
         }
@@ -73629,6 +75527,153 @@ pub mod types {
             }
         }
         #[derive(Clone, Debug)]
+        pub struct DeleteBuildFailure {
+            id: ::std::result::Result<::uuid::Uuid, ::std::string::String>,
+            reason: ::std::result::Result<::std::string::String, ::std::string::String>,
+        }
+        impl ::std::default::Default for DeleteBuildFailure {
+            fn default() -> Self {
+                Self {
+                    id: Err("no value supplied for id".to_string()),
+                    reason: Err("no value supplied for reason".to_string()),
+                }
+            }
+        }
+        impl DeleteBuildFailure {
+            pub fn id<T>(mut self, value: T) -> Self
+            where
+                T: ::std::convert::TryInto<::uuid::Uuid>,
+                T::Error: ::std::fmt::Display,
+            {
+                self.id = value
+                    .try_into()
+                    .map_err(|e| format!("error converting supplied value for id: {e}"));
+                self
+            }
+            pub fn reason<T>(mut self, value: T) -> Self
+            where
+                T: ::std::convert::TryInto<::std::string::String>,
+                T::Error: ::std::fmt::Display,
+            {
+                self.reason = value
+                    .try_into()
+                    .map_err(|e| format!("error converting supplied value for reason: {e}"));
+                self
+            }
+        }
+        impl ::std::convert::TryFrom<DeleteBuildFailure> for super::DeleteBuildFailure {
+            type Error = super::error::ConversionError;
+            fn try_from(
+                value: DeleteBuildFailure,
+            ) -> ::std::result::Result<Self, super::error::ConversionError> {
+                Ok(Self {
+                    id: value.id?,
+                    reason: value.reason?,
+                })
+            }
+        }
+        impl ::std::convert::From<super::DeleteBuildFailure> for DeleteBuildFailure {
+            fn from(value: super::DeleteBuildFailure) -> Self {
+                Self {
+                    id: Ok(value.id),
+                    reason: Ok(value.reason),
+                }
+            }
+        }
+        #[derive(Clone, Debug)]
+        pub struct DeleteBuildsRequest {
+            ids: ::std::result::Result<::std::vec::Vec<::uuid::Uuid>, ::std::string::String>,
+        }
+        impl ::std::default::Default for DeleteBuildsRequest {
+            fn default() -> Self {
+                Self {
+                    ids: Err("no value supplied for ids".to_string()),
+                }
+            }
+        }
+        impl DeleteBuildsRequest {
+            pub fn ids<T>(mut self, value: T) -> Self
+            where
+                T: ::std::convert::TryInto<::std::vec::Vec<::uuid::Uuid>>,
+                T::Error: ::std::fmt::Display,
+            {
+                self.ids = value
+                    .try_into()
+                    .map_err(|e| format!("error converting supplied value for ids: {e}"));
+                self
+            }
+        }
+        impl ::std::convert::TryFrom<DeleteBuildsRequest> for super::DeleteBuildsRequest {
+            type Error = super::error::ConversionError;
+            fn try_from(
+                value: DeleteBuildsRequest,
+            ) -> ::std::result::Result<Self, super::error::ConversionError> {
+                Ok(Self { ids: value.ids? })
+            }
+        }
+        impl ::std::convert::From<super::DeleteBuildsRequest> for DeleteBuildsRequest {
+            fn from(value: super::DeleteBuildsRequest) -> Self {
+                Self { ids: Ok(value.ids) }
+            }
+        }
+        #[derive(Clone, Debug)]
+        pub struct DeleteBuildsResponse {
+            deleted: ::std::result::Result<::std::vec::Vec<::uuid::Uuid>, ::std::string::String>,
+            failed: ::std::result::Result<
+                ::std::vec::Vec<super::DeleteBuildFailure>,
+                ::std::string::String,
+            >,
+        }
+        impl ::std::default::Default for DeleteBuildsResponse {
+            fn default() -> Self {
+                Self {
+                    deleted: Err("no value supplied for deleted".to_string()),
+                    failed: Err("no value supplied for failed".to_string()),
+                }
+            }
+        }
+        impl DeleteBuildsResponse {
+            pub fn deleted<T>(mut self, value: T) -> Self
+            where
+                T: ::std::convert::TryInto<::std::vec::Vec<::uuid::Uuid>>,
+                T::Error: ::std::fmt::Display,
+            {
+                self.deleted = value
+                    .try_into()
+                    .map_err(|e| format!("error converting supplied value for deleted: {e}"));
+                self
+            }
+            pub fn failed<T>(mut self, value: T) -> Self
+            where
+                T: ::std::convert::TryInto<::std::vec::Vec<super::DeleteBuildFailure>>,
+                T::Error: ::std::fmt::Display,
+            {
+                self.failed = value
+                    .try_into()
+                    .map_err(|e| format!("error converting supplied value for failed: {e}"));
+                self
+            }
+        }
+        impl ::std::convert::TryFrom<DeleteBuildsResponse> for super::DeleteBuildsResponse {
+            type Error = super::error::ConversionError;
+            fn try_from(
+                value: DeleteBuildsResponse,
+            ) -> ::std::result::Result<Self, super::error::ConversionError> {
+                Ok(Self {
+                    deleted: value.deleted?,
+                    failed: value.failed?,
+                })
+            }
+        }
+        impl ::std::convert::From<super::DeleteBuildsResponse> for DeleteBuildsResponse {
+            fn from(value: super::DeleteBuildsResponse) -> Self {
+                Self {
+                    deleted: Ok(value.deleted),
+                    failed: Ok(value.failed),
+                }
+            }
+        }
+        #[derive(Clone, Debug)]
         pub struct DeliveryListResponse {
             items: ::std::result::Result<
                 ::std::vec::Vec<super::DeliveryResponse>,
@@ -74332,6 +76377,204 @@ pub mod types {
                     peer_id: Ok(value.peer_id),
                     region: Ok(value.region),
                     status: Ok(value.status),
+                }
+            }
+        }
+        #[derive(Clone, Debug)]
+        pub struct DiskReading {
+            free_bytes: ::std::result::Result<i64, ::std::string::String>,
+            total_bytes: ::std::result::Result<i64, ::std::string::String>,
+            used_bytes: ::std::result::Result<i64, ::std::string::String>,
+        }
+        impl ::std::default::Default for DiskReading {
+            fn default() -> Self {
+                Self {
+                    free_bytes: Err("no value supplied for free_bytes".to_string()),
+                    total_bytes: Err("no value supplied for total_bytes".to_string()),
+                    used_bytes: Err("no value supplied for used_bytes".to_string()),
+                }
+            }
+        }
+        impl DiskReading {
+            pub fn free_bytes<T>(mut self, value: T) -> Self
+            where
+                T: ::std::convert::TryInto<i64>,
+                T::Error: ::std::fmt::Display,
+            {
+                self.free_bytes = value
+                    .try_into()
+                    .map_err(|e| format!("error converting supplied value for free_bytes: {e}"));
+                self
+            }
+            pub fn total_bytes<T>(mut self, value: T) -> Self
+            where
+                T: ::std::convert::TryInto<i64>,
+                T::Error: ::std::fmt::Display,
+            {
+                self.total_bytes = value
+                    .try_into()
+                    .map_err(|e| format!("error converting supplied value for total_bytes: {e}"));
+                self
+            }
+            pub fn used_bytes<T>(mut self, value: T) -> Self
+            where
+                T: ::std::convert::TryInto<i64>,
+                T::Error: ::std::fmt::Display,
+            {
+                self.used_bytes = value
+                    .try_into()
+                    .map_err(|e| format!("error converting supplied value for used_bytes: {e}"));
+                self
+            }
+        }
+        impl ::std::convert::TryFrom<DiskReading> for super::DiskReading {
+            type Error = super::error::ConversionError;
+            fn try_from(
+                value: DiskReading,
+            ) -> ::std::result::Result<Self, super::error::ConversionError> {
+                Ok(Self {
+                    free_bytes: value.free_bytes?,
+                    total_bytes: value.total_bytes?,
+                    used_bytes: value.used_bytes?,
+                })
+            }
+        }
+        impl ::std::convert::From<super::DiskReading> for DiskReading {
+            fn from(value: super::DiskReading) -> Self {
+                Self {
+                    free_bytes: Ok(value.free_bytes),
+                    total_bytes: Ok(value.total_bytes),
+                    used_bytes: Ok(value.used_bytes),
+                }
+            }
+        }
+        #[derive(Clone, Debug)]
+        pub struct DiskStatus {
+            block_percent: ::std::result::Result<i32, ::std::string::String>,
+            enabled: ::std::result::Result<bool, ::std::string::String>,
+            reading: ::std::result::Result<
+                ::std::option::Option<super::DiskReading>,
+                ::std::string::String,
+            >,
+            state: ::std::result::Result<super::DiskState, ::std::string::String>,
+            used_percent: ::std::result::Result<::std::option::Option<f64>, ::std::string::String>,
+            volume: ::std::result::Result<
+                ::std::option::Option<::std::string::String>,
+                ::std::string::String,
+            >,
+            warn_percent: ::std::result::Result<i32, ::std::string::String>,
+        }
+        impl ::std::default::Default for DiskStatus {
+            fn default() -> Self {
+                Self {
+                    block_percent: Err("no value supplied for block_percent".to_string()),
+                    enabled: Err("no value supplied for enabled".to_string()),
+                    reading: Ok(Default::default()),
+                    state: Err("no value supplied for state".to_string()),
+                    used_percent: Ok(Default::default()),
+                    volume: Ok(Default::default()),
+                    warn_percent: Err("no value supplied for warn_percent".to_string()),
+                }
+            }
+        }
+        impl DiskStatus {
+            pub fn block_percent<T>(mut self, value: T) -> Self
+            where
+                T: ::std::convert::TryInto<i32>,
+                T::Error: ::std::fmt::Display,
+            {
+                self.block_percent = value
+                    .try_into()
+                    .map_err(|e| format!("error converting supplied value for block_percent: {e}"));
+                self
+            }
+            pub fn enabled<T>(mut self, value: T) -> Self
+            where
+                T: ::std::convert::TryInto<bool>,
+                T::Error: ::std::fmt::Display,
+            {
+                self.enabled = value
+                    .try_into()
+                    .map_err(|e| format!("error converting supplied value for enabled: {e}"));
+                self
+            }
+            pub fn reading<T>(mut self, value: T) -> Self
+            where
+                T: ::std::convert::TryInto<::std::option::Option<super::DiskReading>>,
+                T::Error: ::std::fmt::Display,
+            {
+                self.reading = value
+                    .try_into()
+                    .map_err(|e| format!("error converting supplied value for reading: {e}"));
+                self
+            }
+            pub fn state<T>(mut self, value: T) -> Self
+            where
+                T: ::std::convert::TryInto<super::DiskState>,
+                T::Error: ::std::fmt::Display,
+            {
+                self.state = value
+                    .try_into()
+                    .map_err(|e| format!("error converting supplied value for state: {e}"));
+                self
+            }
+            pub fn used_percent<T>(mut self, value: T) -> Self
+            where
+                T: ::std::convert::TryInto<::std::option::Option<f64>>,
+                T::Error: ::std::fmt::Display,
+            {
+                self.used_percent = value
+                    .try_into()
+                    .map_err(|e| format!("error converting supplied value for used_percent: {e}"));
+                self
+            }
+            pub fn volume<T>(mut self, value: T) -> Self
+            where
+                T: ::std::convert::TryInto<::std::option::Option<::std::string::String>>,
+                T::Error: ::std::fmt::Display,
+            {
+                self.volume = value
+                    .try_into()
+                    .map_err(|e| format!("error converting supplied value for volume: {e}"));
+                self
+            }
+            pub fn warn_percent<T>(mut self, value: T) -> Self
+            where
+                T: ::std::convert::TryInto<i32>,
+                T::Error: ::std::fmt::Display,
+            {
+                self.warn_percent = value
+                    .try_into()
+                    .map_err(|e| format!("error converting supplied value for warn_percent: {e}"));
+                self
+            }
+        }
+        impl ::std::convert::TryFrom<DiskStatus> for super::DiskStatus {
+            type Error = super::error::ConversionError;
+            fn try_from(
+                value: DiskStatus,
+            ) -> ::std::result::Result<Self, super::error::ConversionError> {
+                Ok(Self {
+                    block_percent: value.block_percent?,
+                    enabled: value.enabled?,
+                    reading: value.reading?,
+                    state: value.state?,
+                    used_percent: value.used_percent?,
+                    volume: value.volume?,
+                    warn_percent: value.warn_percent?,
+                })
+            }
+        }
+        impl ::std::convert::From<super::DiskStatus> for DiskStatus {
+            fn from(value: super::DiskStatus) -> Self {
+                Self {
+                    block_percent: Ok(value.block_percent),
+                    enabled: Ok(value.enabled),
+                    reading: Ok(value.reading),
+                    state: Ok(value.state),
+                    used_percent: Ok(value.used_percent),
+                    volume: Ok(value.volume),
+                    warn_percent: Ok(value.warn_percent),
                 }
             }
         }
@@ -76301,10 +78544,20 @@ pub mod types {
         }
         #[derive(Clone, Debug)]
         pub struct DtProject {
+            active: ::std::result::Result<::std::option::Option<bool>, ::std::string::String>,
+            collection_logic: ::std::result::Result<
+                ::std::option::Option<::std::string::String>,
+                ::std::string::String,
+            >,
             description: ::std::result::Result<
                 ::std::option::Option<::std::string::String>,
                 ::std::string::String,
             >,
+            group: ::std::result::Result<
+                ::std::option::Option<::std::string::String>,
+                ::std::string::String,
+            >,
+            is_latest: ::std::result::Result<::std::option::Option<bool>, ::std::string::String>,
             last_bom_import:
                 ::std::result::Result<::std::option::Option<i64>, ::std::string::String>,
             last_bom_import_format: ::std::result::Result<
@@ -76312,6 +78565,14 @@ pub mod types {
                 ::std::string::String,
             >,
             name: ::std::result::Result<::std::string::String, ::std::string::String>,
+            parent: ::std::result::Result<
+                ::std::option::Option<super::DtProjectParent>,
+                ::std::string::String,
+            >,
+            purl: ::std::result::Result<
+                ::std::option::Option<::std::string::String>,
+                ::std::string::String,
+            >,
             uuid: ::std::result::Result<::std::string::String, ::std::string::String>,
             version: ::std::result::Result<
                 ::std::option::Option<::std::string::String>,
@@ -76321,16 +78582,42 @@ pub mod types {
         impl ::std::default::Default for DtProject {
             fn default() -> Self {
                 Self {
+                    active: Ok(Default::default()),
+                    collection_logic: Ok(Default::default()),
                     description: Ok(Default::default()),
+                    group: Ok(Default::default()),
+                    is_latest: Ok(Default::default()),
                     last_bom_import: Ok(Default::default()),
                     last_bom_import_format: Ok(Default::default()),
                     name: Err("no value supplied for name".to_string()),
+                    parent: Ok(Default::default()),
+                    purl: Ok(Default::default()),
                     uuid: Err("no value supplied for uuid".to_string()),
                     version: Ok(Default::default()),
                 }
             }
         }
         impl DtProject {
+            pub fn active<T>(mut self, value: T) -> Self
+            where
+                T: ::std::convert::TryInto<::std::option::Option<bool>>,
+                T::Error: ::std::fmt::Display,
+            {
+                self.active = value
+                    .try_into()
+                    .map_err(|e| format!("error converting supplied value for active: {e}"));
+                self
+            }
+            pub fn collection_logic<T>(mut self, value: T) -> Self
+            where
+                T: ::std::convert::TryInto<::std::option::Option<::std::string::String>>,
+                T::Error: ::std::fmt::Display,
+            {
+                self.collection_logic = value.try_into().map_err(|e| {
+                    format!("error converting supplied value for collection_logic: {e}")
+                });
+                self
+            }
             pub fn description<T>(mut self, value: T) -> Self
             where
                 T: ::std::convert::TryInto<::std::option::Option<::std::string::String>>,
@@ -76339,6 +78626,26 @@ pub mod types {
                 self.description = value
                     .try_into()
                     .map_err(|e| format!("error converting supplied value for description: {e}"));
+                self
+            }
+            pub fn group<T>(mut self, value: T) -> Self
+            where
+                T: ::std::convert::TryInto<::std::option::Option<::std::string::String>>,
+                T::Error: ::std::fmt::Display,
+            {
+                self.group = value
+                    .try_into()
+                    .map_err(|e| format!("error converting supplied value for group: {e}"));
+                self
+            }
+            pub fn is_latest<T>(mut self, value: T) -> Self
+            where
+                T: ::std::convert::TryInto<::std::option::Option<bool>>,
+                T::Error: ::std::fmt::Display,
+            {
+                self.is_latest = value
+                    .try_into()
+                    .map_err(|e| format!("error converting supplied value for is_latest: {e}"));
                 self
             }
             pub fn last_bom_import<T>(mut self, value: T) -> Self
@@ -76371,6 +78678,26 @@ pub mod types {
                     .map_err(|e| format!("error converting supplied value for name: {e}"));
                 self
             }
+            pub fn parent<T>(mut self, value: T) -> Self
+            where
+                T: ::std::convert::TryInto<::std::option::Option<super::DtProjectParent>>,
+                T::Error: ::std::fmt::Display,
+            {
+                self.parent = value
+                    .try_into()
+                    .map_err(|e| format!("error converting supplied value for parent: {e}"));
+                self
+            }
+            pub fn purl<T>(mut self, value: T) -> Self
+            where
+                T: ::std::convert::TryInto<::std::option::Option<::std::string::String>>,
+                T::Error: ::std::fmt::Display,
+            {
+                self.purl = value
+                    .try_into()
+                    .map_err(|e| format!("error converting supplied value for purl: {e}"));
+                self
+            }
             pub fn uuid<T>(mut self, value: T) -> Self
             where
                 T: ::std::convert::TryInto<::std::string::String>,
@@ -76398,10 +78725,16 @@ pub mod types {
                 value: DtProject,
             ) -> ::std::result::Result<Self, super::error::ConversionError> {
                 Ok(Self {
+                    active: value.active?,
+                    collection_logic: value.collection_logic?,
                     description: value.description?,
+                    group: value.group?,
+                    is_latest: value.is_latest?,
                     last_bom_import: value.last_bom_import?,
                     last_bom_import_format: value.last_bom_import_format?,
                     name: value.name?,
+                    parent: value.parent?,
+                    purl: value.purl?,
                     uuid: value.uuid?,
                     version: value.version?,
                 })
@@ -76410,10 +78743,16 @@ pub mod types {
         impl ::std::convert::From<super::DtProject> for DtProject {
             fn from(value: super::DtProject) -> Self {
                 Self {
+                    active: Ok(value.active),
+                    collection_logic: Ok(value.collection_logic),
                     description: Ok(value.description),
+                    group: Ok(value.group),
+                    is_latest: Ok(value.is_latest),
                     last_bom_import: Ok(value.last_bom_import),
                     last_bom_import_format: Ok(value.last_bom_import_format),
                     name: Ok(value.name),
+                    parent: Ok(value.parent),
+                    purl: Ok(value.purl),
                     uuid: Ok(value.uuid),
                     version: Ok(value.version),
                 }
@@ -76691,6 +79030,44 @@ pub mod types {
                     suppressions: Ok(value.suppressions),
                     unassigned: Ok(value.unassigned),
                     vulnerabilities: Ok(value.vulnerabilities),
+                }
+            }
+        }
+        #[derive(Clone, Debug)]
+        pub struct DtProjectParent {
+            uuid: ::std::result::Result<::std::string::String, ::std::string::String>,
+        }
+        impl ::std::default::Default for DtProjectParent {
+            fn default() -> Self {
+                Self {
+                    uuid: Err("no value supplied for uuid".to_string()),
+                }
+            }
+        }
+        impl DtProjectParent {
+            pub fn uuid<T>(mut self, value: T) -> Self
+            where
+                T: ::std::convert::TryInto<::std::string::String>,
+                T::Error: ::std::fmt::Display,
+            {
+                self.uuid = value
+                    .try_into()
+                    .map_err(|e| format!("error converting supplied value for uuid: {e}"));
+                self
+            }
+        }
+        impl ::std::convert::TryFrom<DtProjectParent> for super::DtProjectParent {
+            type Error = super::error::ConversionError;
+            fn try_from(
+                value: DtProjectParent,
+            ) -> ::std::result::Result<Self, super::error::ConversionError> {
+                Ok(Self { uuid: value.uuid? })
+            }
+        }
+        impl ::std::convert::From<super::DtProjectParent> for DtProjectParent {
+            fn from(value: super::DtProjectParent) -> Self {
+                Self {
+                    uuid: Ok(value.uuid),
                 }
             }
         }
@@ -78698,8 +81075,11 @@ pub mod types {
                 ::std::string::String,
             >,
             gate_name: ::std::result::Result<::std::string::String, ::std::string::String>,
-            health_grade: ::std::result::Result<::std::string::String, ::std::string::String>,
-            health_score: ::std::result::Result<i32, ::std::string::String>,
+            health_grade: ::std::result::Result<
+                ::std::option::Option<::std::string::String>,
+                ::std::string::String,
+            >,
+            health_score: ::std::result::Result<::std::option::Option<i32>, ::std::string::String>,
             passed: ::std::result::Result<bool, ::std::string::String>,
             violations: ::std::result::Result<
                 ::std::vec::Vec<super::GateViolationResponse>,
@@ -78712,8 +81092,8 @@ pub mod types {
                     action: Err("no value supplied for action".to_string()),
                     component_scores: Err("no value supplied for component_scores".to_string()),
                     gate_name: Err("no value supplied for gate_name".to_string()),
-                    health_grade: Err("no value supplied for health_grade".to_string()),
-                    health_score: Err("no value supplied for health_score".to_string()),
+                    health_grade: Ok(Default::default()),
+                    health_score: Ok(Default::default()),
                     passed: Err("no value supplied for passed".to_string()),
                     violations: Err("no value supplied for violations".to_string()),
                 }
@@ -78754,7 +81134,7 @@ pub mod types {
             }
             pub fn health_grade<T>(mut self, value: T) -> Self
             where
-                T: ::std::convert::TryInto<::std::string::String>,
+                T: ::std::convert::TryInto<::std::option::Option<::std::string::String>>,
                 T::Error: ::std::fmt::Display,
             {
                 self.health_grade = value
@@ -78764,7 +81144,7 @@ pub mod types {
             }
             pub fn health_score<T>(mut self, value: T) -> Self
             where
-                T: ::std::convert::TryInto<i32>,
+                T: ::std::convert::TryInto<::std::option::Option<i32>>,
                 T::Error: ::std::fmt::Display,
             {
                 self.health_score = value
@@ -80500,6 +82880,10 @@ pub mod types {
                 ::std::option::Option<::std::string::String>,
                 ::std::string::String,
             >,
+            crypto: ::std::result::Result<
+                ::std::option::Option<super::CryptoReport>,
+                ::std::string::String,
+            >,
             db_pool: ::std::result::Result<
                 ::std::option::Option<super::DbPoolStats>,
                 ::std::string::String,
@@ -80518,6 +82902,7 @@ pub mod types {
                 Self {
                     checks: Err("no value supplied for checks".to_string()),
                     commit: Ok(Default::default()),
+                    crypto: Ok(Default::default()),
                     db_pool: Ok(Default::default()),
                     demo_mode: Err("no value supplied for demo_mode".to_string()),
                     dirty: Ok(Default::default()),
@@ -80546,6 +82931,16 @@ pub mod types {
                 self.commit = value
                     .try_into()
                     .map_err(|e| format!("error converting supplied value for commit: {e}"));
+                self
+            }
+            pub fn crypto<T>(mut self, value: T) -> Self
+            where
+                T: ::std::convert::TryInto<::std::option::Option<super::CryptoReport>>,
+                T::Error: ::std::fmt::Display,
+            {
+                self.crypto = value
+                    .try_into()
+                    .map_err(|e| format!("error converting supplied value for crypto: {e}"));
                 self
             }
             pub fn db_pool<T>(mut self, value: T) -> Self
@@ -80617,6 +83012,7 @@ pub mod types {
                 Ok(Self {
                     checks: value.checks?,
                     commit: value.commit?,
+                    crypto: value.crypto?,
                     db_pool: value.db_pool?,
                     demo_mode: value.demo_mode?,
                     dirty: value.dirty?,
@@ -80631,6 +83027,7 @@ pub mod types {
                 Self {
                     checks: Ok(value.checks),
                     commit: Ok(value.commit),
+                    crypto: Ok(value.crypto),
                     db_pool: Ok(value.db_pool),
                     demo_mode: Ok(value.demo_mode),
                     dirty: Ok(value.dirty),
@@ -86506,6 +88903,49 @@ pub mod types {
             }
         }
         #[derive(Clone, Debug)]
+        pub struct LogoutResponse {
+            end_session_url: ::std::result::Result<
+                ::std::option::Option<::std::string::String>,
+                ::std::string::String,
+            >,
+        }
+        impl ::std::default::Default for LogoutResponse {
+            fn default() -> Self {
+                Self {
+                    end_session_url: Ok(Default::default()),
+                }
+            }
+        }
+        impl LogoutResponse {
+            pub fn end_session_url<T>(mut self, value: T) -> Self
+            where
+                T: ::std::convert::TryInto<::std::option::Option<::std::string::String>>,
+                T::Error: ::std::fmt::Display,
+            {
+                self.end_session_url = value.try_into().map_err(|e| {
+                    format!("error converting supplied value for end_session_url: {e}")
+                });
+                self
+            }
+        }
+        impl ::std::convert::TryFrom<LogoutResponse> for super::LogoutResponse {
+            type Error = super::error::ConversionError;
+            fn try_from(
+                value: LogoutResponse,
+            ) -> ::std::result::Result<Self, super::error::ConversionError> {
+                Ok(Self {
+                    end_session_url: value.end_session_url?,
+                })
+            }
+        }
+        impl ::std::convert::From<super::LogoutResponse> for LogoutResponse {
+            fn from(value: super::LogoutResponse) -> Self {
+                Self {
+                    end_session_url: Ok(value.end_session_url),
+                }
+            }
+        }
+        #[derive(Clone, Debug)]
         pub struct ManifestValidationReport {
             bundle_id:
                 ::std::result::Result<::std::option::Option<::uuid::Uuid>, ::std::string::String>,
@@ -91410,9 +93850,15 @@ pub mod types {
         }
         #[derive(Clone, Debug)]
         pub struct PeerInstanceResponse {
+            backoff_until: ::std::result::Result<
+                ::std::option::Option<::chrono::DateTime<::chrono::offset::Utc>>,
+                ::std::string::String,
+            >,
             cache_size_bytes: ::std::result::Result<i64, ::std::string::String>,
             cache_usage_percent: ::std::result::Result<f64, ::std::string::String>,
             cache_used_bytes: ::std::result::Result<i64, ::std::string::String>,
+            consecutive_failures:
+                ::std::result::Result<::std::option::Option<i32>, ::std::string::String>,
             created_at: ::std::result::Result<
                 ::chrono::DateTime<::chrono::offset::Utc>,
                 ::std::string::String,
@@ -91434,15 +93880,19 @@ pub mod types {
                 ::std::string::String,
             >,
             status: ::std::result::Result<::std::string::String, ::std::string::String>,
+            transfer_failures_total:
+                ::std::result::Result<::std::option::Option<i32>, ::std::string::String>,
         }
         impl ::std::default::Default for PeerInstanceResponse {
             fn default() -> Self {
                 Self {
+                    backoff_until: Ok(Default::default()),
                     cache_size_bytes: Err("no value supplied for cache_size_bytes".to_string()),
                     cache_usage_percent: Err(
                         "no value supplied for cache_usage_percent".to_string()
                     ),
                     cache_used_bytes: Err("no value supplied for cache_used_bytes".to_string()),
+                    consecutive_failures: Ok(Default::default()),
                     created_at: Err("no value supplied for created_at".to_string()),
                     endpoint_url: Err("no value supplied for endpoint_url".to_string()),
                     id: Err("no value supplied for id".to_string()),
@@ -91452,10 +93902,23 @@ pub mod types {
                     name: Err("no value supplied for name".to_string()),
                     region: Ok(Default::default()),
                     status: Err("no value supplied for status".to_string()),
+                    transfer_failures_total: Ok(Default::default()),
                 }
             }
         }
         impl PeerInstanceResponse {
+            pub fn backoff_until<T>(mut self, value: T) -> Self
+            where
+                T: ::std::convert::TryInto<
+                        ::std::option::Option<::chrono::DateTime<::chrono::offset::Utc>>,
+                    >,
+                T::Error: ::std::fmt::Display,
+            {
+                self.backoff_until = value
+                    .try_into()
+                    .map_err(|e| format!("error converting supplied value for backoff_until: {e}"));
+                self
+            }
             pub fn cache_size_bytes<T>(mut self, value: T) -> Self
             where
                 T: ::std::convert::TryInto<i64>,
@@ -91483,6 +93946,16 @@ pub mod types {
             {
                 self.cache_used_bytes = value.try_into().map_err(|e| {
                     format!("error converting supplied value for cache_used_bytes: {e}")
+                });
+                self
+            }
+            pub fn consecutive_failures<T>(mut self, value: T) -> Self
+            where
+                T: ::std::convert::TryInto<::std::option::Option<i32>>,
+                T::Error: ::std::fmt::Display,
+            {
+                self.consecutive_failures = value.try_into().map_err(|e| {
+                    format!("error converting supplied value for consecutive_failures: {e}")
                 });
                 self
             }
@@ -91580,6 +94053,16 @@ pub mod types {
                     .map_err(|e| format!("error converting supplied value for status: {e}"));
                 self
             }
+            pub fn transfer_failures_total<T>(mut self, value: T) -> Self
+            where
+                T: ::std::convert::TryInto<::std::option::Option<i32>>,
+                T::Error: ::std::fmt::Display,
+            {
+                self.transfer_failures_total = value.try_into().map_err(|e| {
+                    format!("error converting supplied value for transfer_failures_total: {e}")
+                });
+                self
+            }
         }
         impl ::std::convert::TryFrom<PeerInstanceResponse> for super::PeerInstanceResponse {
             type Error = super::error::ConversionError;
@@ -91587,9 +94070,11 @@ pub mod types {
                 value: PeerInstanceResponse,
             ) -> ::std::result::Result<Self, super::error::ConversionError> {
                 Ok(Self {
+                    backoff_until: value.backoff_until?,
                     cache_size_bytes: value.cache_size_bytes?,
                     cache_usage_percent: value.cache_usage_percent?,
                     cache_used_bytes: value.cache_used_bytes?,
+                    consecutive_failures: value.consecutive_failures?,
                     created_at: value.created_at?,
                     endpoint_url: value.endpoint_url?,
                     id: value.id?,
@@ -91599,15 +94084,18 @@ pub mod types {
                     name: value.name?,
                     region: value.region?,
                     status: value.status?,
+                    transfer_failures_total: value.transfer_failures_total?,
                 })
             }
         }
         impl ::std::convert::From<super::PeerInstanceResponse> for PeerInstanceResponse {
             fn from(value: super::PeerInstanceResponse) -> Self {
                 Self {
+                    backoff_until: Ok(value.backoff_until),
                     cache_size_bytes: Ok(value.cache_size_bytes),
                     cache_usage_percent: Ok(value.cache_usage_percent),
                     cache_used_bytes: Ok(value.cache_used_bytes),
+                    consecutive_failures: Ok(value.consecutive_failures),
                     created_at: Ok(value.created_at),
                     endpoint_url: Ok(value.endpoint_url),
                     id: Ok(value.id),
@@ -91617,6 +94105,7 @@ pub mod types {
                     name: Ok(value.name),
                     region: Ok(value.region),
                     status: Ok(value.status),
+                    transfer_failures_total: Ok(value.transfer_failures_total),
                 }
             }
         }
@@ -99450,6 +101939,10 @@ pub mod types {
         }
         #[derive(Clone, Debug)]
         pub struct QuotaOverview {
+            disk: ::std::result::Result<
+                ::std::option::Option<super::DiskStatus>,
+                ::std::string::String,
+            >,
             max_upload_bytes: ::std::result::Result<i64, ::std::string::String>,
             quota_help_url: ::std::result::Result<
                 ::std::option::Option<::std::string::String>,
@@ -99462,6 +101955,7 @@ pub mod types {
         impl ::std::default::Default for QuotaOverview {
             fn default() -> Self {
                 Self {
+                    disk: Ok(Default::default()),
                     max_upload_bytes: Err("no value supplied for max_upload_bytes".to_string()),
                     quota_help_url: Ok(Default::default()),
                     storage_quota: Err("no value supplied for storage_quota".to_string()),
@@ -99470,6 +101964,16 @@ pub mod types {
             }
         }
         impl QuotaOverview {
+            pub fn disk<T>(mut self, value: T) -> Self
+            where
+                T: ::std::convert::TryInto<::std::option::Option<super::DiskStatus>>,
+                T::Error: ::std::fmt::Display,
+            {
+                self.disk = value
+                    .try_into()
+                    .map_err(|e| format!("error converting supplied value for disk: {e}"));
+                self
+            }
             pub fn max_upload_bytes<T>(mut self, value: T) -> Self
             where
                 T: ::std::convert::TryInto<i64>,
@@ -99517,6 +102021,7 @@ pub mod types {
                 value: QuotaOverview,
             ) -> ::std::result::Result<Self, super::error::ConversionError> {
                 Ok(Self {
+                    disk: value.disk?,
                     max_upload_bytes: value.max_upload_bytes?,
                     quota_help_url: value.quota_help_url?,
                     storage_quota: value.storage_quota?,
@@ -99527,6 +102032,7 @@ pub mod types {
         impl ::std::convert::From<super::QuotaOverview> for QuotaOverview {
             fn from(value: super::QuotaOverview) -> Self {
                 Self {
+                    disk: Ok(value.disk),
                     max_upload_bytes: Ok(value.max_upload_bytes),
                     quota_help_url: Ok(value.quota_help_url),
                     storage_quota: Ok(value.storage_quota),
@@ -100470,6 +102976,49 @@ pub mod types {
             fn from(value: super::ReleaseProxyCacheRequest) -> Self {
                 Self {
                     path: Ok(value.path),
+                }
+            }
+        }
+        #[derive(Clone, Debug)]
+        pub struct ReleaseRequest {
+            expected_digest: ::std::result::Result<
+                ::std::option::Option<::std::string::String>,
+                ::std::string::String,
+            >,
+        }
+        impl ::std::default::Default for ReleaseRequest {
+            fn default() -> Self {
+                Self {
+                    expected_digest: Ok(Default::default()),
+                }
+            }
+        }
+        impl ReleaseRequest {
+            pub fn expected_digest<T>(mut self, value: T) -> Self
+            where
+                T: ::std::convert::TryInto<::std::option::Option<::std::string::String>>,
+                T::Error: ::std::fmt::Display,
+            {
+                self.expected_digest = value.try_into().map_err(|e| {
+                    format!("error converting supplied value for expected_digest: {e}")
+                });
+                self
+            }
+        }
+        impl ::std::convert::TryFrom<ReleaseRequest> for super::ReleaseRequest {
+            type Error = super::error::ConversionError;
+            fn try_from(
+                value: ReleaseRequest,
+            ) -> ::std::result::Result<Self, super::error::ConversionError> {
+                Ok(Self {
+                    expected_digest: value.expected_digest?,
+                })
+            }
+        }
+        impl ::std::convert::From<super::ReleaseRequest> for ReleaseRequest {
+            fn from(value: super::ReleaseRequest) -> Self {
+                Self {
+                    expected_digest: Ok(value.expected_digest),
                 }
             }
         }
@@ -102154,6 +104703,8 @@ pub mod types {
                 ::std::option::Option<::std::string::String>,
                 ::std::string::String,
             >,
+            composer_upstream_search:
+                ::std::result::Result<::std::option::Option<bool>, ::std::string::String>,
             created_at: ::std::result::Result<
                 ::chrono::DateTime<::chrono::offset::Utc>,
                 ::std::string::String,
@@ -102178,6 +104729,10 @@ pub mod types {
             format: ::std::result::Result<::std::string::String, ::std::string::String>,
             format_key: ::std::result::Result<
                 ::std::option::Option<::std::string::String>,
+                ::std::string::String,
+            >,
+            generic_forwarded_query_params: ::std::result::Result<
+                ::std::option::Option<::std::vec::Vec<::std::string::String>>,
                 ::std::string::String,
             >,
             has_trusted_gpg_key: ::std::result::Result<bool, ::std::string::String>,
@@ -102274,6 +104829,7 @@ pub mod types {
                     apt_label: Ok(Default::default()),
                     apt_origin: Ok(Default::default()),
                     apt_release_version: Ok(Default::default()),
+                    composer_upstream_search: Ok(Default::default()),
                     created_at: Err("no value supplied for created_at".to_string()),
                     curation_default_action: Err(
                         "no value supplied for curation_default_action".to_string()
@@ -102285,6 +104841,7 @@ pub mod types {
                     description: Ok(Default::default()),
                     format: Err("no value supplied for format".to_string()),
                     format_key: Ok(Default::default()),
+                    generic_forwarded_query_params: Ok(Default::default()),
                     has_trusted_gpg_key: Err(
                         "no value supplied for has_trusted_gpg_key".to_string()
                     ),
@@ -102392,6 +104949,16 @@ pub mod types {
                 });
                 self
             }
+            pub fn composer_upstream_search<T>(mut self, value: T) -> Self
+            where
+                T: ::std::convert::TryInto<::std::option::Option<bool>>,
+                T::Error: ::std::fmt::Display,
+            {
+                self.composer_upstream_search = value.try_into().map_err(|e| {
+                    format!("error converting supplied value for composer_upstream_search: {e}")
+                });
+                self
+            }
             pub fn created_at<T>(mut self, value: T) -> Self
             where
                 T: ::std::convert::TryInto<::chrono::DateTime<::chrono::offset::Utc>>,
@@ -102480,6 +105047,20 @@ pub mod types {
                 self.format_key = value
                     .try_into()
                     .map_err(|e| format!("error converting supplied value for format_key: {e}"));
+                self
+            }
+            pub fn generic_forwarded_query_params<T>(mut self, value: T) -> Self
+            where
+                T: ::std::convert::TryInto<
+                        ::std::option::Option<::std::vec::Vec<::std::string::String>>,
+                    >,
+                T::Error: ::std::fmt::Display,
+            {
+                self.generic_forwarded_query_params = value.try_into().map_err(|e| {
+                    format!(
+                        "error converting supplied value for generic_forwarded_query_params: {e}"
+                    )
+                });
                 self
             }
             pub fn has_trusted_gpg_key<T>(mut self, value: T) -> Self
@@ -102885,6 +105466,7 @@ pub mod types {
                     apt_label: value.apt_label?,
                     apt_origin: value.apt_origin?,
                     apt_release_version: value.apt_release_version?,
+                    composer_upstream_search: value.composer_upstream_search?,
                     created_at: value.created_at?,
                     curation_default_action: value.curation_default_action?,
                     curation_enabled: value.curation_enabled?,
@@ -102894,6 +105476,7 @@ pub mod types {
                     description: value.description?,
                     format: value.format?,
                     format_key: value.format_key?,
+                    generic_forwarded_query_params: value.generic_forwarded_query_params?,
                     has_trusted_gpg_key: value.has_trusted_gpg_key?,
                     id: value.id?,
                     is_public: value.is_public?,
@@ -102945,6 +105528,7 @@ pub mod types {
                     apt_label: Ok(value.apt_label),
                     apt_origin: Ok(value.apt_origin),
                     apt_release_version: Ok(value.apt_release_version),
+                    composer_upstream_search: Ok(value.composer_upstream_search),
                     created_at: Ok(value.created_at),
                     curation_default_action: Ok(value.curation_default_action),
                     curation_enabled: Ok(value.curation_enabled),
@@ -102954,6 +105538,7 @@ pub mod types {
                     description: Ok(value.description),
                     format: Ok(value.format),
                     format_key: Ok(value.format_key),
+                    generic_forwarded_query_params: Ok(value.generic_forwarded_query_params),
                     has_trusted_gpg_key: Ok(value.has_trusted_gpg_key),
                     id: Ok(value.id),
                     is_public: Ok(value.is_public),
@@ -103471,6 +106056,8 @@ pub mod types {
             logical_bytes: ::std::result::Result<i64, ::std::string::String>,
             physical_bytes:
                 ::std::result::Result<::std::option::Option<i64>, ::std::string::String>,
+            proxy_cache_cap_bytes:
+                ::std::result::Result<::std::option::Option<i64>, ::std::string::String>,
             repository_key: ::std::result::Result<::std::string::String, ::std::string::String>,
             shared_bytes: ::std::result::Result<::std::option::Option<i64>, ::std::string::String>,
             unique_bytes: ::std::result::Result<::std::option::Option<i64>, ::std::string::String>,
@@ -103485,6 +106072,7 @@ pub mod types {
                     instance_unique_bytes: Ok(Default::default()),
                     logical_bytes: Err("no value supplied for logical_bytes".to_string()),
                     physical_bytes: Ok(Default::default()),
+                    proxy_cache_cap_bytes: Ok(Default::default()),
                     repository_key: Err("no value supplied for repository_key".to_string()),
                     shared_bytes: Ok(Default::default()),
                     unique_bytes: Ok(Default::default()),
@@ -103564,6 +106152,16 @@ pub mod types {
                 });
                 self
             }
+            pub fn proxy_cache_cap_bytes<T>(mut self, value: T) -> Self
+            where
+                T: ::std::convert::TryInto<::std::option::Option<i64>>,
+                T::Error: ::std::fmt::Display,
+            {
+                self.proxy_cache_cap_bytes = value.try_into().map_err(|e| {
+                    format!("error converting supplied value for proxy_cache_cap_bytes: {e}")
+                });
+                self
+            }
             pub fn repository_key<T>(mut self, value: T) -> Self
             where
                 T: ::std::convert::TryInto<::std::string::String>,
@@ -103610,6 +106208,7 @@ pub mod types {
                     instance_unique_bytes: value.instance_unique_bytes?,
                     logical_bytes: value.logical_bytes?,
                     physical_bytes: value.physical_bytes?,
+                    proxy_cache_cap_bytes: value.proxy_cache_cap_bytes?,
                     repository_key: value.repository_key?,
                     shared_bytes: value.shared_bytes?,
                     unique_bytes: value.unique_bytes?,
@@ -103628,6 +106227,7 @@ pub mod types {
                     instance_unique_bytes: Ok(value.instance_unique_bytes),
                     logical_bytes: Ok(value.logical_bytes),
                     physical_bytes: Ok(value.physical_bytes),
+                    proxy_cache_cap_bytes: Ok(value.proxy_cache_cap_bytes),
                     repository_key: Ok(value.repository_key),
                     shared_bytes: Ok(value.shared_bytes),
                     unique_bytes: Ok(value.unique_bytes),
@@ -110420,6 +113020,61 @@ pub mod types {
             }
         }
         #[derive(Clone, Debug)]
+        pub struct SetUpstreamLimitsRequest {
+            bytes_per_day: ::std::result::Result<::std::option::Option<i64>, ::std::string::String>,
+            max_object_bytes:
+                ::std::result::Result<::std::option::Option<i64>, ::std::string::String>,
+        }
+        impl ::std::default::Default for SetUpstreamLimitsRequest {
+            fn default() -> Self {
+                Self {
+                    bytes_per_day: Ok(Default::default()),
+                    max_object_bytes: Ok(Default::default()),
+                }
+            }
+        }
+        impl SetUpstreamLimitsRequest {
+            pub fn bytes_per_day<T>(mut self, value: T) -> Self
+            where
+                T: ::std::convert::TryInto<::std::option::Option<i64>>,
+                T::Error: ::std::fmt::Display,
+            {
+                self.bytes_per_day = value
+                    .try_into()
+                    .map_err(|e| format!("error converting supplied value for bytes_per_day: {e}"));
+                self
+            }
+            pub fn max_object_bytes<T>(mut self, value: T) -> Self
+            where
+                T: ::std::convert::TryInto<::std::option::Option<i64>>,
+                T::Error: ::std::fmt::Display,
+            {
+                self.max_object_bytes = value.try_into().map_err(|e| {
+                    format!("error converting supplied value for max_object_bytes: {e}")
+                });
+                self
+            }
+        }
+        impl ::std::convert::TryFrom<SetUpstreamLimitsRequest> for super::SetUpstreamLimitsRequest {
+            type Error = super::error::ConversionError;
+            fn try_from(
+                value: SetUpstreamLimitsRequest,
+            ) -> ::std::result::Result<Self, super::error::ConversionError> {
+                Ok(Self {
+                    bytes_per_day: value.bytes_per_day?,
+                    max_object_bytes: value.max_object_bytes?,
+                })
+            }
+        }
+        impl ::std::convert::From<super::SetUpstreamLimitsRequest> for SetUpstreamLimitsRequest {
+            fn from(value: super::SetUpstreamLimitsRequest) -> Self {
+                Self {
+                    bytes_per_day: Ok(value.bytes_per_day),
+                    max_object_bytes: Ok(value.max_object_bytes),
+                }
+            }
+        }
+        #[derive(Clone, Debug)]
         pub struct SetUpstreamModeRequest {
             upstream_mode: ::std::result::Result<super::UpstreamMode, ::std::string::String>,
         }
@@ -112063,6 +114718,63 @@ pub mod types {
                 Self {
                     days: Ok(value.days),
                     limit: Ok(value.limit),
+                }
+            }
+        }
+        #[derive(Clone, Debug)]
+        pub struct StartWarmRequest {
+            environment_id: ::std::result::Result<::uuid::Uuid, ::std::string::String>,
+            platform: ::std::result::Result<
+                ::std::option::Option<::std::string::String>,
+                ::std::string::String,
+            >,
+        }
+        impl ::std::default::Default for StartWarmRequest {
+            fn default() -> Self {
+                Self {
+                    environment_id: Err("no value supplied for environment_id".to_string()),
+                    platform: Ok(Default::default()),
+                }
+            }
+        }
+        impl StartWarmRequest {
+            pub fn environment_id<T>(mut self, value: T) -> Self
+            where
+                T: ::std::convert::TryInto<::uuid::Uuid>,
+                T::Error: ::std::fmt::Display,
+            {
+                self.environment_id = value.try_into().map_err(|e| {
+                    format!("error converting supplied value for environment_id: {e}")
+                });
+                self
+            }
+            pub fn platform<T>(mut self, value: T) -> Self
+            where
+                T: ::std::convert::TryInto<::std::option::Option<::std::string::String>>,
+                T::Error: ::std::fmt::Display,
+            {
+                self.platform = value
+                    .try_into()
+                    .map_err(|e| format!("error converting supplied value for platform: {e}"));
+                self
+            }
+        }
+        impl ::std::convert::TryFrom<StartWarmRequest> for super::StartWarmRequest {
+            type Error = super::error::ConversionError;
+            fn try_from(
+                value: StartWarmRequest,
+            ) -> ::std::result::Result<Self, super::error::ConversionError> {
+                Ok(Self {
+                    environment_id: value.environment_id?,
+                    platform: value.platform?,
+                })
+            }
+        }
+        impl ::std::convert::From<super::StartWarmRequest> for StartWarmRequest {
+            fn from(value: super::StartWarmRequest) -> Self {
+                Self {
+                    environment_id: Ok(value.environment_id),
+                    platform: Ok(value.platform),
                 }
             }
         }
@@ -114366,6 +117078,10 @@ pub mod types {
         pub struct SystemSettings {
             audit_retention_days: ::std::result::Result<i32, ::std::string::String>,
             backup_retention_count: ::std::result::Result<i32, ::std::string::String>,
+            build_retention_days:
+                ::std::result::Result<::std::option::Option<i32>, ::std::string::String>,
+            build_retention_keep_last:
+                ::std::result::Result<::std::option::Option<i32>, ::std::string::String>,
             edge_stale_threshold_minutes: ::std::result::Result<i32, ::std::string::String>,
             environment: ::std::result::Result<
                 ::std::option::Option<::std::string::String>,
@@ -114385,6 +117101,8 @@ pub mod types {
                     backup_retention_count: Err(
                         "no value supplied for backup_retention_count".to_string()
                     ),
+                    build_retention_days: Ok(Default::default()),
+                    build_retention_keep_last: Ok(Default::default()),
                     edge_stale_threshold_minutes: Err(
                         "no value supplied for edge_stale_threshold_minutes".to_string(),
                     ),
@@ -114416,6 +117134,26 @@ pub mod types {
             {
                 self.backup_retention_count = value.try_into().map_err(|e| {
                     format!("error converting supplied value for backup_retention_count: {e}")
+                });
+                self
+            }
+            pub fn build_retention_days<T>(mut self, value: T) -> Self
+            where
+                T: ::std::convert::TryInto<::std::option::Option<i32>>,
+                T::Error: ::std::fmt::Display,
+            {
+                self.build_retention_days = value.try_into().map_err(|e| {
+                    format!("error converting supplied value for build_retention_days: {e}")
+                });
+                self
+            }
+            pub fn build_retention_keep_last<T>(mut self, value: T) -> Self
+            where
+                T: ::std::convert::TryInto<::std::option::Option<i32>>,
+                T::Error: ::std::fmt::Display,
+            {
+                self.build_retention_keep_last = value.try_into().map_err(|e| {
+                    format!("error converting supplied value for build_retention_keep_last: {e}")
                 });
                 self
             }
@@ -114488,6 +117226,8 @@ pub mod types {
                 Ok(Self {
                     audit_retention_days: value.audit_retention_days?,
                     backup_retention_count: value.backup_retention_count?,
+                    build_retention_days: value.build_retention_days?,
+                    build_retention_keep_last: value.build_retention_keep_last?,
                     edge_stale_threshold_minutes: value.edge_stale_threshold_minutes?,
                     environment: value.environment?,
                     max_upload_size_bytes: value.max_upload_size_bytes?,
@@ -114502,6 +117242,8 @@ pub mod types {
                 Self {
                     audit_retention_days: Ok(value.audit_retention_days),
                     backup_retention_count: Ok(value.backup_retention_count),
+                    build_retention_days: Ok(value.build_retention_days),
+                    build_retention_keep_last: Ok(value.build_retention_keep_last),
                     edge_stale_threshold_minutes: Ok(value.edge_stale_threshold_minutes),
                     environment: Ok(value.environment),
                     max_upload_size_bytes: Ok(value.max_upload_size_bytes),
@@ -115216,6 +117958,130 @@ pub mod types {
                 Self {
                     expires_in: Ok(value.expires_in),
                     ticket: Ok(value.ticket),
+                }
+            }
+        }
+        #[derive(Clone, Debug)]
+        pub struct TlsPath {
+            error: ::std::result::Result<
+                ::std::option::Option<::std::string::String>,
+                ::std::string::String,
+            >,
+            kx_groups: ::std::result::Result<
+                ::std::option::Option<::std::vec::Vec<::std::string::String>>,
+                ::std::string::String,
+            >,
+            library: ::std::result::Result<::std::string::String, ::std::string::String>,
+            post_quantum: ::std::result::Result<::std::option::Option<bool>, ::std::string::String>,
+            used_by: ::std::result::Result<
+                ::std::vec::Vec<::std::string::String>,
+                ::std::string::String,
+            >,
+            version: ::std::result::Result<
+                ::std::option::Option<::std::string::String>,
+                ::std::string::String,
+            >,
+        }
+        impl ::std::default::Default for TlsPath {
+            fn default() -> Self {
+                Self {
+                    error: Ok(Default::default()),
+                    kx_groups: Ok(Default::default()),
+                    library: Err("no value supplied for library".to_string()),
+                    post_quantum: Ok(Default::default()),
+                    used_by: Err("no value supplied for used_by".to_string()),
+                    version: Ok(Default::default()),
+                }
+            }
+        }
+        impl TlsPath {
+            pub fn error<T>(mut self, value: T) -> Self
+            where
+                T: ::std::convert::TryInto<::std::option::Option<::std::string::String>>,
+                T::Error: ::std::fmt::Display,
+            {
+                self.error = value
+                    .try_into()
+                    .map_err(|e| format!("error converting supplied value for error: {e}"));
+                self
+            }
+            pub fn kx_groups<T>(mut self, value: T) -> Self
+            where
+                T: ::std::convert::TryInto<
+                        ::std::option::Option<::std::vec::Vec<::std::string::String>>,
+                    >,
+                T::Error: ::std::fmt::Display,
+            {
+                self.kx_groups = value
+                    .try_into()
+                    .map_err(|e| format!("error converting supplied value for kx_groups: {e}"));
+                self
+            }
+            pub fn library<T>(mut self, value: T) -> Self
+            where
+                T: ::std::convert::TryInto<::std::string::String>,
+                T::Error: ::std::fmt::Display,
+            {
+                self.library = value
+                    .try_into()
+                    .map_err(|e| format!("error converting supplied value for library: {e}"));
+                self
+            }
+            pub fn post_quantum<T>(mut self, value: T) -> Self
+            where
+                T: ::std::convert::TryInto<::std::option::Option<bool>>,
+                T::Error: ::std::fmt::Display,
+            {
+                self.post_quantum = value
+                    .try_into()
+                    .map_err(|e| format!("error converting supplied value for post_quantum: {e}"));
+                self
+            }
+            pub fn used_by<T>(mut self, value: T) -> Self
+            where
+                T: ::std::convert::TryInto<::std::vec::Vec<::std::string::String>>,
+                T::Error: ::std::fmt::Display,
+            {
+                self.used_by = value
+                    .try_into()
+                    .map_err(|e| format!("error converting supplied value for used_by: {e}"));
+                self
+            }
+            pub fn version<T>(mut self, value: T) -> Self
+            where
+                T: ::std::convert::TryInto<::std::option::Option<::std::string::String>>,
+                T::Error: ::std::fmt::Display,
+            {
+                self.version = value
+                    .try_into()
+                    .map_err(|e| format!("error converting supplied value for version: {e}"));
+                self
+            }
+        }
+        impl ::std::convert::TryFrom<TlsPath> for super::TlsPath {
+            type Error = super::error::ConversionError;
+            fn try_from(
+                value: TlsPath,
+            ) -> ::std::result::Result<Self, super::error::ConversionError> {
+                Ok(Self {
+                    error: value.error?,
+                    kx_groups: value.kx_groups?,
+                    library: value.library?,
+                    post_quantum: value.post_quantum?,
+                    used_by: value.used_by?,
+                    version: value.version?,
+                })
+            }
+        }
+        impl ::std::convert::From<super::TlsPath> for TlsPath {
+            fn from(value: super::TlsPath) -> Self {
+                Self {
+                    error: Ok(value.error),
+                    kx_groups: Ok(value.kx_groups),
+                    library: Ok(value.library),
+                    post_quantum: Ok(value.post_quantum),
+                    used_by: Ok(value.used_by),
+                    version: Ok(value.version),
                 }
             }
         }
@@ -120103,6 +122969,8 @@ pub mod types {
                 ::std::option::Option<::std::string::String>,
                 ::std::string::String,
             >,
+            composer_upstream_search:
+                ::std::result::Result<::std::option::Option<bool>, ::std::string::String>,
             curation_allow_unverified:
                 ::std::result::Result<::std::option::Option<bool>, ::std::string::String>,
             curation_default_action: ::std::result::Result<
@@ -120125,6 +122993,10 @@ pub mod types {
             >,
             description: ::std::result::Result<
                 ::std::option::Option<::std::string::String>,
+                ::std::string::String,
+            >,
+            generic_forwarded_query_params: ::std::result::Result<
+                ::std::option::Option<::std::vec::Vec<::std::string::String>>,
                 ::std::string::String,
             >,
             index_upstream_url: ::std::result::Result<
@@ -120223,6 +123095,7 @@ pub mod types {
                     apt_label: Ok(Default::default()),
                     apt_origin: Ok(Default::default()),
                     apt_release_version: Ok(Default::default()),
+                    composer_upstream_search: Ok(Default::default()),
                     curation_allow_unverified: Ok(Default::default()),
                     curation_default_action: Ok(Default::default()),
                     curation_enabled: Ok(Default::default()),
@@ -120230,6 +123103,7 @@ pub mod types {
                     custom_user_agent: Ok(Default::default()),
                     debian: Ok(Default::default()),
                     description: Ok(Default::default()),
+                    generic_forwarded_query_params: Ok(Default::default()),
                     index_upstream_url: Ok(Default::default()),
                     is_public: Ok(Default::default()),
                     key: Ok(Default::default()),
@@ -120319,6 +123193,16 @@ pub mod types {
                 });
                 self
             }
+            pub fn composer_upstream_search<T>(mut self, value: T) -> Self
+            where
+                T: ::std::convert::TryInto<::std::option::Option<bool>>,
+                T::Error: ::std::fmt::Display,
+            {
+                self.composer_upstream_search = value.try_into().map_err(|e| {
+                    format!("error converting supplied value for composer_upstream_search: {e}")
+                });
+                self
+            }
             pub fn curation_allow_unverified<T>(mut self, value: T) -> Self
             where
                 T: ::std::convert::TryInto<::std::option::Option<bool>>,
@@ -120389,6 +123273,20 @@ pub mod types {
                 self.description = value
                     .try_into()
                     .map_err(|e| format!("error converting supplied value for description: {e}"));
+                self
+            }
+            pub fn generic_forwarded_query_params<T>(mut self, value: T) -> Self
+            where
+                T: ::std::convert::TryInto<
+                        ::std::option::Option<::std::vec::Vec<::std::string::String>>,
+                    >,
+                T::Error: ::std::fmt::Display,
+            {
+                self.generic_forwarded_query_params = value.try_into().map_err(|e| {
+                    format!(
+                        "error converting supplied value for generic_forwarded_query_params: {e}"
+                    )
+                });
                 self
             }
             pub fn index_upstream_url<T>(mut self, value: T) -> Self
@@ -120692,6 +123590,7 @@ pub mod types {
                     apt_label: value.apt_label?,
                     apt_origin: value.apt_origin?,
                     apt_release_version: value.apt_release_version?,
+                    composer_upstream_search: value.composer_upstream_search?,
                     curation_allow_unverified: value.curation_allow_unverified?,
                     curation_default_action: value.curation_default_action?,
                     curation_enabled: value.curation_enabled?,
@@ -120699,6 +123598,7 @@ pub mod types {
                     custom_user_agent: value.custom_user_agent?,
                     debian: value.debian?,
                     description: value.description?,
+                    generic_forwarded_query_params: value.generic_forwarded_query_params?,
                     index_upstream_url: value.index_upstream_url?,
                     is_public: value.is_public?,
                     key: value.key?,
@@ -120740,6 +123640,7 @@ pub mod types {
                     apt_label: Ok(value.apt_label),
                     apt_origin: Ok(value.apt_origin),
                     apt_release_version: Ok(value.apt_release_version),
+                    composer_upstream_search: Ok(value.composer_upstream_search),
                     curation_allow_unverified: Ok(value.curation_allow_unverified),
                     curation_default_action: Ok(value.curation_default_action),
                     curation_enabled: Ok(value.curation_enabled),
@@ -120747,6 +123648,7 @@ pub mod types {
                     custom_user_agent: Ok(value.custom_user_agent),
                     debian: Ok(value.debian),
                     description: Ok(value.description),
+                    generic_forwarded_query_params: Ok(value.generic_forwarded_query_params),
                     index_upstream_url: Ok(value.index_upstream_url),
                     is_public: Ok(value.is_public),
                     key: Ok(value.key),
@@ -121637,6 +124539,10 @@ pub mod types {
                 ::std::result::Result<::std::option::Option<i32>, ::std::string::String>,
             backup_retention_count:
                 ::std::result::Result<::std::option::Option<i32>, ::std::string::String>,
+            build_retention_days:
+                ::std::result::Result<::std::option::Option<i32>, ::std::string::String>,
+            build_retention_keep_last:
+                ::std::result::Result<::std::option::Option<i32>, ::std::string::String>,
             edge_stale_threshold_minutes:
                 ::std::result::Result<::std::option::Option<i32>, ::std::string::String>,
             max_upload_size_bytes:
@@ -121649,6 +124555,8 @@ pub mod types {
                 Self {
                     audit_retention_days: Ok(Default::default()),
                     backup_retention_count: Ok(Default::default()),
+                    build_retention_days: Ok(Default::default()),
+                    build_retention_keep_last: Ok(Default::default()),
                     edge_stale_threshold_minutes: Ok(Default::default()),
                     max_upload_size_bytes: Ok(Default::default()),
                     retention_days: Ok(Default::default()),
@@ -121673,6 +124581,26 @@ pub mod types {
             {
                 self.backup_retention_count = value.try_into().map_err(|e| {
                     format!("error converting supplied value for backup_retention_count: {e}")
+                });
+                self
+            }
+            pub fn build_retention_days<T>(mut self, value: T) -> Self
+            where
+                T: ::std::convert::TryInto<::std::option::Option<i32>>,
+                T::Error: ::std::fmt::Display,
+            {
+                self.build_retention_days = value.try_into().map_err(|e| {
+                    format!("error converting supplied value for build_retention_days: {e}")
+                });
+                self
+            }
+            pub fn build_retention_keep_last<T>(mut self, value: T) -> Self
+            where
+                T: ::std::convert::TryInto<::std::option::Option<i32>>,
+                T::Error: ::std::fmt::Display,
+            {
+                self.build_retention_keep_last = value.try_into().map_err(|e| {
+                    format!("error converting supplied value for build_retention_keep_last: {e}")
                 });
                 self
             }
@@ -121715,6 +124643,8 @@ pub mod types {
                 Ok(Self {
                     audit_retention_days: value.audit_retention_days?,
                     backup_retention_count: value.backup_retention_count?,
+                    build_retention_days: value.build_retention_days?,
+                    build_retention_keep_last: value.build_retention_keep_last?,
                     edge_stale_threshold_minutes: value.edge_stale_threshold_minutes?,
                     max_upload_size_bytes: value.max_upload_size_bytes?,
                     retention_days: value.retention_days?,
@@ -121726,6 +124656,8 @@ pub mod types {
                 Self {
                     audit_retention_days: Ok(value.audit_retention_days),
                     backup_retention_count: Ok(value.backup_retention_count),
+                    build_retention_days: Ok(value.build_retention_days),
+                    build_retention_keep_last: Ok(value.build_retention_keep_last),
                     edge_stale_threshold_minutes: Ok(value.edge_stale_threshold_minutes),
                     max_upload_size_bytes: Ok(value.max_upload_size_bytes),
                     retention_days: Ok(value.retention_days),
@@ -122483,6 +125415,106 @@ pub mod types {
                     exclude_patterns: Ok(value.exclude_patterns),
                     include_patterns: Ok(value.include_patterns),
                     repository_key: Ok(value.repository_key),
+                }
+            }
+        }
+        #[derive(Clone, Debug)]
+        pub struct UpstreamLimitsResponse {
+            bytes_per_day: ::std::result::Result<::std::option::Option<i64>, ::std::string::String>,
+            bytes_today: ::std::result::Result<i64, ::std::string::String>,
+            max_object_bytes:
+                ::std::result::Result<::std::option::Option<i64>, ::std::string::String>,
+            repository_key: ::std::result::Result<::std::string::String, ::std::string::String>,
+            resets_at: ::std::result::Result<
+                ::chrono::DateTime<::chrono::offset::Utc>,
+                ::std::string::String,
+            >,
+        }
+        impl ::std::default::Default for UpstreamLimitsResponse {
+            fn default() -> Self {
+                Self {
+                    bytes_per_day: Ok(Default::default()),
+                    bytes_today: Err("no value supplied for bytes_today".to_string()),
+                    max_object_bytes: Ok(Default::default()),
+                    repository_key: Err("no value supplied for repository_key".to_string()),
+                    resets_at: Err("no value supplied for resets_at".to_string()),
+                }
+            }
+        }
+        impl UpstreamLimitsResponse {
+            pub fn bytes_per_day<T>(mut self, value: T) -> Self
+            where
+                T: ::std::convert::TryInto<::std::option::Option<i64>>,
+                T::Error: ::std::fmt::Display,
+            {
+                self.bytes_per_day = value
+                    .try_into()
+                    .map_err(|e| format!("error converting supplied value for bytes_per_day: {e}"));
+                self
+            }
+            pub fn bytes_today<T>(mut self, value: T) -> Self
+            where
+                T: ::std::convert::TryInto<i64>,
+                T::Error: ::std::fmt::Display,
+            {
+                self.bytes_today = value
+                    .try_into()
+                    .map_err(|e| format!("error converting supplied value for bytes_today: {e}"));
+                self
+            }
+            pub fn max_object_bytes<T>(mut self, value: T) -> Self
+            where
+                T: ::std::convert::TryInto<::std::option::Option<i64>>,
+                T::Error: ::std::fmt::Display,
+            {
+                self.max_object_bytes = value.try_into().map_err(|e| {
+                    format!("error converting supplied value for max_object_bytes: {e}")
+                });
+                self
+            }
+            pub fn repository_key<T>(mut self, value: T) -> Self
+            where
+                T: ::std::convert::TryInto<::std::string::String>,
+                T::Error: ::std::fmt::Display,
+            {
+                self.repository_key = value.try_into().map_err(|e| {
+                    format!("error converting supplied value for repository_key: {e}")
+                });
+                self
+            }
+            pub fn resets_at<T>(mut self, value: T) -> Self
+            where
+                T: ::std::convert::TryInto<::chrono::DateTime<::chrono::offset::Utc>>,
+                T::Error: ::std::fmt::Display,
+            {
+                self.resets_at = value
+                    .try_into()
+                    .map_err(|e| format!("error converting supplied value for resets_at: {e}"));
+                self
+            }
+        }
+        impl ::std::convert::TryFrom<UpstreamLimitsResponse> for super::UpstreamLimitsResponse {
+            type Error = super::error::ConversionError;
+            fn try_from(
+                value: UpstreamLimitsResponse,
+            ) -> ::std::result::Result<Self, super::error::ConversionError> {
+                Ok(Self {
+                    bytes_per_day: value.bytes_per_day?,
+                    bytes_today: value.bytes_today?,
+                    max_object_bytes: value.max_object_bytes?,
+                    repository_key: value.repository_key?,
+                    resets_at: value.resets_at?,
+                })
+            }
+        }
+        impl ::std::convert::From<super::UpstreamLimitsResponse> for UpstreamLimitsResponse {
+            fn from(value: super::UpstreamLimitsResponse) -> Self {
+                Self {
+                    bytes_per_day: Ok(value.bytes_per_day),
+                    bytes_today: Ok(value.bytes_today),
+                    max_object_bytes: Ok(value.max_object_bytes),
+                    repository_key: Ok(value.repository_key),
+                    resets_at: Ok(value.resets_at),
                 }
             }
         }
@@ -123613,6 +126645,280 @@ pub mod types {
             }
         }
         #[derive(Clone, Debug)]
+        pub struct VulnDbEngineStatus {
+            age_seconds: ::std::result::Result<::std::option::Option<i64>, ::std::string::String>,
+            engine: ::std::result::Result<::std::string::String, ::std::string::String>,
+            next_update: ::std::result::Result<
+                ::std::option::Option<::chrono::DateTime<::chrono::offset::Utc>>,
+                ::std::string::String,
+            >,
+            offline: ::std::result::Result<::std::option::Option<bool>, ::std::string::String>,
+            published_at: ::std::result::Result<
+                ::std::option::Option<::chrono::DateTime<::chrono::offset::Utc>>,
+                ::std::string::String,
+            >,
+            scan_types: ::std::result::Result<
+                ::std::vec::Vec<::std::string::String>,
+                ::std::string::String,
+            >,
+            source: ::std::result::Result<
+                ::std::option::Option<super::VulnDbSource>,
+                ::std::string::String,
+            >,
+            state: ::std::result::Result<super::VulnDbState, ::std::string::String>,
+            version: ::std::result::Result<
+                ::std::option::Option<::std::string::String>,
+                ::std::string::String,
+            >,
+        }
+        impl ::std::default::Default for VulnDbEngineStatus {
+            fn default() -> Self {
+                Self {
+                    age_seconds: Ok(Default::default()),
+                    engine: Err("no value supplied for engine".to_string()),
+                    next_update: Ok(Default::default()),
+                    offline: Ok(Default::default()),
+                    published_at: Ok(Default::default()),
+                    scan_types: Err("no value supplied for scan_types".to_string()),
+                    source: Ok(Default::default()),
+                    state: Err("no value supplied for state".to_string()),
+                    version: Ok(Default::default()),
+                }
+            }
+        }
+        impl VulnDbEngineStatus {
+            pub fn age_seconds<T>(mut self, value: T) -> Self
+            where
+                T: ::std::convert::TryInto<::std::option::Option<i64>>,
+                T::Error: ::std::fmt::Display,
+            {
+                self.age_seconds = value
+                    .try_into()
+                    .map_err(|e| format!("error converting supplied value for age_seconds: {e}"));
+                self
+            }
+            pub fn engine<T>(mut self, value: T) -> Self
+            where
+                T: ::std::convert::TryInto<::std::string::String>,
+                T::Error: ::std::fmt::Display,
+            {
+                self.engine = value
+                    .try_into()
+                    .map_err(|e| format!("error converting supplied value for engine: {e}"));
+                self
+            }
+            pub fn next_update<T>(mut self, value: T) -> Self
+            where
+                T: ::std::convert::TryInto<
+                        ::std::option::Option<::chrono::DateTime<::chrono::offset::Utc>>,
+                    >,
+                T::Error: ::std::fmt::Display,
+            {
+                self.next_update = value
+                    .try_into()
+                    .map_err(|e| format!("error converting supplied value for next_update: {e}"));
+                self
+            }
+            pub fn offline<T>(mut self, value: T) -> Self
+            where
+                T: ::std::convert::TryInto<::std::option::Option<bool>>,
+                T::Error: ::std::fmt::Display,
+            {
+                self.offline = value
+                    .try_into()
+                    .map_err(|e| format!("error converting supplied value for offline: {e}"));
+                self
+            }
+            pub fn published_at<T>(mut self, value: T) -> Self
+            where
+                T: ::std::convert::TryInto<
+                        ::std::option::Option<::chrono::DateTime<::chrono::offset::Utc>>,
+                    >,
+                T::Error: ::std::fmt::Display,
+            {
+                self.published_at = value
+                    .try_into()
+                    .map_err(|e| format!("error converting supplied value for published_at: {e}"));
+                self
+            }
+            pub fn scan_types<T>(mut self, value: T) -> Self
+            where
+                T: ::std::convert::TryInto<::std::vec::Vec<::std::string::String>>,
+                T::Error: ::std::fmt::Display,
+            {
+                self.scan_types = value
+                    .try_into()
+                    .map_err(|e| format!("error converting supplied value for scan_types: {e}"));
+                self
+            }
+            pub fn source<T>(mut self, value: T) -> Self
+            where
+                T: ::std::convert::TryInto<::std::option::Option<super::VulnDbSource>>,
+                T::Error: ::std::fmt::Display,
+            {
+                self.source = value
+                    .try_into()
+                    .map_err(|e| format!("error converting supplied value for source: {e}"));
+                self
+            }
+            pub fn state<T>(mut self, value: T) -> Self
+            where
+                T: ::std::convert::TryInto<super::VulnDbState>,
+                T::Error: ::std::fmt::Display,
+            {
+                self.state = value
+                    .try_into()
+                    .map_err(|e| format!("error converting supplied value for state: {e}"));
+                self
+            }
+            pub fn version<T>(mut self, value: T) -> Self
+            where
+                T: ::std::convert::TryInto<::std::option::Option<::std::string::String>>,
+                T::Error: ::std::fmt::Display,
+            {
+                self.version = value
+                    .try_into()
+                    .map_err(|e| format!("error converting supplied value for version: {e}"));
+                self
+            }
+        }
+        impl ::std::convert::TryFrom<VulnDbEngineStatus> for super::VulnDbEngineStatus {
+            type Error = super::error::ConversionError;
+            fn try_from(
+                value: VulnDbEngineStatus,
+            ) -> ::std::result::Result<Self, super::error::ConversionError> {
+                Ok(Self {
+                    age_seconds: value.age_seconds?,
+                    engine: value.engine?,
+                    next_update: value.next_update?,
+                    offline: value.offline?,
+                    published_at: value.published_at?,
+                    scan_types: value.scan_types?,
+                    source: value.source?,
+                    state: value.state?,
+                    version: value.version?,
+                })
+            }
+        }
+        impl ::std::convert::From<super::VulnDbEngineStatus> for VulnDbEngineStatus {
+            fn from(value: super::VulnDbEngineStatus) -> Self {
+                Self {
+                    age_seconds: Ok(value.age_seconds),
+                    engine: Ok(value.engine),
+                    next_update: Ok(value.next_update),
+                    offline: Ok(value.offline),
+                    published_at: Ok(value.published_at),
+                    scan_types: Ok(value.scan_types),
+                    source: Ok(value.source),
+                    state: Ok(value.state),
+                    version: Ok(value.version),
+                }
+            }
+        }
+        #[derive(Clone, Debug)]
+        pub struct VulnDbStatusReport {
+            affects_verdicts: ::std::result::Result<bool, ::std::string::String>,
+            any_stale: ::std::result::Result<bool, ::std::string::String>,
+            checked_at: ::std::result::Result<
+                ::chrono::DateTime<::chrono::offset::Utc>,
+                ::std::string::String,
+            >,
+            engines: ::std::result::Result<
+                ::std::vec::Vec<super::VulnDbEngineStatus>,
+                ::std::string::String,
+            >,
+            max_age_seconds:
+                ::std::result::Result<::std::option::Option<i64>, ::std::string::String>,
+        }
+        impl ::std::default::Default for VulnDbStatusReport {
+            fn default() -> Self {
+                Self {
+                    affects_verdicts: Err("no value supplied for affects_verdicts".to_string()),
+                    any_stale: Err("no value supplied for any_stale".to_string()),
+                    checked_at: Err("no value supplied for checked_at".to_string()),
+                    engines: Err("no value supplied for engines".to_string()),
+                    max_age_seconds: Ok(Default::default()),
+                }
+            }
+        }
+        impl VulnDbStatusReport {
+            pub fn affects_verdicts<T>(mut self, value: T) -> Self
+            where
+                T: ::std::convert::TryInto<bool>,
+                T::Error: ::std::fmt::Display,
+            {
+                self.affects_verdicts = value.try_into().map_err(|e| {
+                    format!("error converting supplied value for affects_verdicts: {e}")
+                });
+                self
+            }
+            pub fn any_stale<T>(mut self, value: T) -> Self
+            where
+                T: ::std::convert::TryInto<bool>,
+                T::Error: ::std::fmt::Display,
+            {
+                self.any_stale = value
+                    .try_into()
+                    .map_err(|e| format!("error converting supplied value for any_stale: {e}"));
+                self
+            }
+            pub fn checked_at<T>(mut self, value: T) -> Self
+            where
+                T: ::std::convert::TryInto<::chrono::DateTime<::chrono::offset::Utc>>,
+                T::Error: ::std::fmt::Display,
+            {
+                self.checked_at = value
+                    .try_into()
+                    .map_err(|e| format!("error converting supplied value for checked_at: {e}"));
+                self
+            }
+            pub fn engines<T>(mut self, value: T) -> Self
+            where
+                T: ::std::convert::TryInto<::std::vec::Vec<super::VulnDbEngineStatus>>,
+                T::Error: ::std::fmt::Display,
+            {
+                self.engines = value
+                    .try_into()
+                    .map_err(|e| format!("error converting supplied value for engines: {e}"));
+                self
+            }
+            pub fn max_age_seconds<T>(mut self, value: T) -> Self
+            where
+                T: ::std::convert::TryInto<::std::option::Option<i64>>,
+                T::Error: ::std::fmt::Display,
+            {
+                self.max_age_seconds = value.try_into().map_err(|e| {
+                    format!("error converting supplied value for max_age_seconds: {e}")
+                });
+                self
+            }
+        }
+        impl ::std::convert::TryFrom<VulnDbStatusReport> for super::VulnDbStatusReport {
+            type Error = super::error::ConversionError;
+            fn try_from(
+                value: VulnDbStatusReport,
+            ) -> ::std::result::Result<Self, super::error::ConversionError> {
+                Ok(Self {
+                    affects_verdicts: value.affects_verdicts?,
+                    any_stale: value.any_stale?,
+                    checked_at: value.checked_at?,
+                    engines: value.engines?,
+                    max_age_seconds: value.max_age_seconds?,
+                })
+            }
+        }
+        impl ::std::convert::From<super::VulnDbStatusReport> for VulnDbStatusReport {
+            fn from(value: super::VulnDbStatusReport) -> Self {
+                Self {
+                    affects_verdicts: Ok(value.affects_verdicts),
+                    any_stale: Ok(value.any_stale),
+                    checked_at: Ok(value.checked_at),
+                    engines: Ok(value.engines),
+                    max_age_seconds: Ok(value.max_age_seconds),
+                }
+            }
+        }
+        #[derive(Clone, Debug)]
         pub struct WasmPluginResponse {
             author: ::std::result::Result<
                 ::std::option::Option<::std::string::String>,
@@ -124535,7 +127841,7 @@ pub mod types {
     }
 }
 #[derive(Clone, Debug)]
-#[doc = "Client for Artifact Keeper API\n\nEnterprise artifact registry supporting 45+ package formats.\n\n## Authentication\n\nThe JSON management API under `/api/v1/*` accepts **API tokens only as `Authorization: Bearer <token>`**. This is the canonical scheme for programmatic access; JWTs issued by the login flow also use `Bearer`. HTTP Basic credentials on `/api/v1/*` are validated *only* as a real `username:password` login — the password half is **not** retried as an API token. A request to `/api/v1/*` that sends an API token in the password field of Basic auth therefore returns `401 AUTH_ERROR`; switch to `Authorization: Bearer <token>`.\n\nFormat (package-manager) endpoints such as `/v2/*` (OCI), `/incus/*`, `/debian/*`, and the language registries are intentionally more permissive for client compatibility: in addition to Bearer, they accept HTTP **Basic** auth with the API token supplied in the *password* field (any username), matching the `pip` netrc / Artifactory-style `token:<api_token>` convention used by package managers that cannot send a Bearer header. The one `/api/v1` route that shares this contract is the repository download route, `GET /api/v1/repositories/{key}/download/{path}`: it serves the same bytes as the format endpoints, so it accepts the API token as the Basic password and answers an anonymous request on a non-public repository with `401` and a `WWW-Authenticate` challenge, like they do. Every other `/api/v1/*` route refuses the Basic-with-token fallback.\n\nVersion: 1.12.3"]
+#[doc = "Client for Artifact Keeper API\n\nEnterprise artifact registry supporting 45+ package formats.\n\n## Authentication\n\nThe JSON management API under `/api/v1/*` accepts **API tokens only as `Authorization: Bearer <token>`**. This is the canonical scheme for programmatic access; JWTs issued by the login flow also use `Bearer`. HTTP Basic credentials on `/api/v1/*` are validated *only* as a real `username:password` login — the password half is **not** retried as an API token. A request to `/api/v1/*` that sends an API token in the password field of Basic auth therefore returns `401 AUTH_ERROR`; switch to `Authorization: Bearer <token>`.\n\nFormat (package-manager) endpoints such as `/v2/*` (OCI), `/incus/*`, `/debian/*`, and the language registries are intentionally more permissive for client compatibility: in addition to Bearer, they accept HTTP **Basic** auth with the API token supplied in the *password* field (any username), matching the `pip` netrc / Artifactory-style `token:<api_token>` convention used by package managers that cannot send a Bearer header. The one `/api/v1` route that shares this contract is the repository download route, `GET /api/v1/repositories/{key}/download/{path}`: it serves the same bytes as the format endpoints, so it accepts the API token as the Basic password and answers an anonymous request on a non-public repository with `401` and a `WWW-Authenticate` challenge, like they do. Every other `/api/v1/*` route refuses the Basic-with-token fallback.\n\nVersion: 1.13.0"]
 pub struct Client {
     pub(crate) baseurl: String,
     pub(crate) client: reqwest::Client,
@@ -124573,7 +127879,7 @@ impl Client {
 }
 impl ClientInfo<()> for Client {
     fn api_version() -> &'static str {
-        "1.12.3"
+        "1.13.0"
     }
     fn baseurl(&self) -> &str {
         self.baseurl.as_str()
@@ -124745,12 +128051,16 @@ pub trait ClientAdminExt {
     fn reindex_repository_storage(&self) -> builder::ReindexRepositoryStorage<'_>;
     #[doc = "Sends a `POST` request to `/api/v1/admin/rescan-for-inventory`\n\nArguments:\n- `body`: Optional; empty body uses defaults\n```ignore\nlet response = client.rescan_for_inventory()\n    .body(body)\n    .send()\n    .await;\n```"]
     fn rescan_for_inventory(&self) -> builder::RescanForInventory<'_>;
-    #[doc = "Trigger a full reindex of all artifacts and repositories in OpenSearch\n\nThe reindex runs asynchronously in the background. The endpoint returns\nimmediately with a confirmation that the task was started.\n\nSends a `POST` request to `/api/v1/admin/search/reindex`\n\n```ignore\nlet response = client.trigger_search_reindex()\n    .send()\n    .await;\n```"]
+    #[doc = "Trigger a full reindex of all artifacts and repositories in OpenSearch\n\nThe reindex runs asynchronously in the background. The endpoint returns\nimmediately with a confirmation that the task was started, or 409 while\nanother full reindex runs on any replica (#6404).\n\nSends a `POST` request to `/api/v1/admin/search/reindex`\n\n```ignore\nlet response = client.trigger_search_reindex()\n    .send()\n    .await;\n```"]
     fn trigger_search_reindex(&self) -> builder::TriggerSearchReindex<'_>;
     #[doc = "Accessible-but-not-downloaded users for one artifact (#2386). The repository\nis implied by the artifact\n\nSends a `GET` request to `/api/v1/admin/security/artifact/{artifact_id}/accessible-users`\n\nArguments:\n- `artifact_id`: Artifact id\n- `page`: 1-based page over the accessible-users list.\n- `per_page`: Users per page (1..=100, default 20).\n- `repository_id`: Repository to scope the enumeration to. **Required** for the CVE route\n(a CVE spans many repos); ignored for the artifact route (implied by the\nartifact).\n```ignore\nlet response = client.artifact_accessible_users()\n    .artifact_id(artifact_id)\n    .page(page)\n    .per_page(per_page)\n    .repository_id(repository_id)\n    .send()\n    .await;\n```"]
     fn artifact_accessible_users(&self) -> builder::ArtifactAccessibleUsers<'_>;
     #[doc = "Blast radius for one artifact: who downloaded it, regardless of which\nCVE flagged it (#2364)\n\nSends a `GET` request to `/api/v1/admin/security/artifact/{artifact_id}/blast-radius`\n\nArguments:\n- `artifact_id`: Artifact id\n- `from`: Inclusive lower bound on `downloaded_at` (RFC 3339).\n- `page`: 1-based page over the downloaders list.\n- `per_page`: Downloaders per page (1..=100, default 20).\n- `to`: Inclusive upper bound on `downloaded_at` (RFC 3339).\n```ignore\nlet response = client.artifact_blast_radius()\n    .artifact_id(artifact_id)\n    .from(from)\n    .page(page)\n    .per_page(per_page)\n    .to(to)\n    .send()\n    .await;\n```"]
     fn artifact_blast_radius(&self) -> builder::ArtifactBlastRadius<'_>;
+    #[doc = "Is a conda -> PyPI mapping loaded, how large and how old is it, and did\nthe last load fail (#5178)? Instance-wide, so repository-scoped tokens\nare refused like the other admin security reports\n\nSends a `GET` request to `/api/v1/admin/security/conda-alias-map`\n\n```ignore\nlet response = client.get_conda_alias_map_status()\n    .send()\n    .await;\n```"]
+    fn get_conda_alias_map_status(&self) -> builder::GetCondaAliasMapStatus<'_>;
+    #[doc = "Reload the configured mapping in place, without a restart. With\n`AK_CONDA_PYPI_ALIAS_MAP_URL` set this fetches the URL, otherwise it\nre-reads `AK_CONDA_PYPI_ALIAS_MAP`; a failed attempt keeps the last good\nmap and is reported by [`get_conda_alias_map_status`]\n\nSends a `POST` request to `/api/v1/admin/security/conda-alias-map/reload`\n\n```ignore\nlet response = client.reload_conda_alias_map()\n    .send()\n    .await;\n```"]
+    fn reload_conda_alias_map(&self) -> builder::ReloadCondaAliasMap<'_>;
     #[doc = "Accessible-but-not-downloaded users for a CVE, scoped to one restricted\nrepository (#2386). `repository_id` is required and must be a repo the CVE\nactually affects\n\nSends a `GET` request to `/api/v1/admin/security/cve/{cve_id}/accessible-users`\n\nArguments:\n- `cve_id`: CVE id (exact match, e.g. CVE-2021-44228)\n- `page`: 1-based page over the accessible-users list.\n- `per_page`: Users per page (1..=100, default 20).\n- `repository_id`: Repository to scope the enumeration to. **Required** for the CVE route\n(a CVE spans many repos); ignored for the artifact route (implied by the\nartifact).\n```ignore\nlet response = client.cve_accessible_users()\n    .cve_id(cve_id)\n    .page(page)\n    .per_page(per_page)\n    .repository_id(repository_id)\n    .send()\n    .await;\n```"]
     fn cve_accessible_users(&self) -> builder::CveAccessibleUsers<'_>;
     #[doc = "Blast radius for a CVE: who downloaded any artifact flagged with it, and\nhow exposed the repositories holding those artifacts are (#2364)\n\nSends a `GET` request to `/api/v1/admin/security/cve/{cve_id}/blast-radius`\n\nArguments:\n- `cve_id`: CVE id (exact match, e.g. CVE-2021-44228)\n- `from`: Inclusive lower bound on `downloaded_at` (RFC 3339).\n- `page`: 1-based page over the downloaders list.\n- `per_page`: Downloaders per page (1..=100, default 20).\n- `to`: Inclusive upper bound on `downloaded_at` (RFC 3339).\n```ignore\nlet response = client.cve_blast_radius()\n    .cve_id(cve_id)\n    .from(from)\n    .page(page)\n    .per_page(per_page)\n    .to(to)\n    .send()\n    .await;\n```"]
@@ -124759,6 +128069,8 @@ pub trait ClientAdminExt {
     fn list_cve_findings(&self) -> builder::ListCveFindings<'_>;
     #[doc = "Live scan-queue view. Only pending, running and failed rows exist\n\nSends a `GET` request to `/api/v1/admin/security/scan-queue`\n\nArguments:\n- `kind`: `proxy_file` | `hosted_artifact` | `hosted_upload` | `hosted_image` | `rescan`.\n- `page`\n- `per_page`\n- `state`: `pending` | `running` | `failed`.\n```ignore\nlet response = client.get_scan_queue()\n    .kind(kind)\n    .page(page)\n    .per_page(per_page)\n    .state(state)\n    .send()\n    .await;\n```"]
     fn get_scan_queue(&self) -> builder::GetScanQueue<'_>;
+    #[doc = "Each scanner engine's vulnerability database: version, build time, age and\nwhether it is past `SCAN_VULN_DB_MAX_AGE_HOURS` (#5177)\n\nReport only: a stale database never changes a scan verdict, quarantine\ndecision or grade (`affects_verdicts` is always `false`). The report is\ncomputed from cheap probes and reused for 60 seconds, so polling this route\ndoes not run a scanner.\n\nSends a `GET` request to `/api/v1/admin/security/vuln-db`\n\n```ignore\nlet response = client.get_vuln_db_status()\n    .send()\n    .await;\n```"]
+    fn get_vuln_db_status(&self) -> builder::GetVulnDbStatus<'_>;
     #[doc = "Get system settings\n\nSends a `GET` request to `/api/v1/admin/settings`\n\n```ignore\nlet response = client.get_settings()\n    .send()\n    .await;\n```"]
     fn get_settings(&self) -> builder::GetSettings<'_>;
     #[doc = "Update system settings\n\nPartial update: absent fields keep their value. Values are range-checked,\nread-only fields may only be echoed back unchanged, and each changed field\nwrites one `SETTING_CHANGED` audit row (#5652).\n\nSends a `POST` request to `/api/v1/admin/settings`\n\n```ignore\nlet response = client.update_settings()\n    .body(body)\n    .send()\n    .await;\n```"]
@@ -124926,6 +128238,12 @@ impl ClientAdminExt for Client {
     fn artifact_blast_radius(&self) -> builder::ArtifactBlastRadius<'_> {
         builder::ArtifactBlastRadius::new(self)
     }
+    fn get_conda_alias_map_status(&self) -> builder::GetCondaAliasMapStatus<'_> {
+        builder::GetCondaAliasMapStatus::new(self)
+    }
+    fn reload_conda_alias_map(&self) -> builder::ReloadCondaAliasMap<'_> {
+        builder::ReloadCondaAliasMap::new(self)
+    }
     fn cve_accessible_users(&self) -> builder::CveAccessibleUsers<'_> {
         builder::CveAccessibleUsers::new(self)
     }
@@ -124937,6 +128255,9 @@ impl ClientAdminExt for Client {
     }
     fn get_scan_queue(&self) -> builder::GetScanQueue<'_> {
         builder::GetScanQueue::new(self)
+    }
+    fn get_vuln_db_status(&self) -> builder::GetVulnDbStatus<'_> {
+        builder::GetVulnDbStatus::new(self)
     }
     fn get_settings(&self) -> builder::GetSettings<'_> {
         builder::GetSettings::new(self)
@@ -125355,12 +128676,16 @@ pub trait ClientBuildsExt {
     fn list_builds(&self) -> builder::ListBuilds<'_>;
     #[doc = "Create a new build (POST /api/v1/builds)\n\nSends a `POST` request to `/api/v1/builds`\n\n```ignore\nlet response = client.create_build()\n    .body(body)\n    .send()\n    .await;\n```"]
     fn create_build(&self) -> builder::CreateBuild<'_>;
+    #[doc = "Delete several build records (POST /api/v1/builds/delete)\n\nEach id is deleted when the caller created it or is an administrator\nwith an unrestricted credential, an unknown or foreign id is reported in `failed` and does not stop the\nothers. Only the records go, the artifacts in repositories stay\n\nSends a `POST` request to `/api/v1/builds/delete`\n\n```ignore\nlet response = client.delete_builds()\n    .body(body)\n    .send()\n    .await;\n```"]
+    fn delete_builds(&self) -> builder::DeleteBuilds<'_>;
     #[doc = "Get diff between two builds\n\nSends a `GET` request to `/api/v1/builds/diff`\n\n```ignore\nlet response = client.get_build_diff()\n    .build_a(build_a)\n    .build_b(build_b)\n    .send()\n    .await;\n```"]
     fn get_build_diff(&self) -> builder::GetBuildDiff<'_>;
     #[doc = "Get a build by ID\n\nSends a `GET` request to `/api/v1/builds/{id}`\n\nArguments:\n- `id`: Build ID\n```ignore\nlet response = client.get_build()\n    .id(id)\n    .send()\n    .await;\n```"]
     fn get_build(&self) -> builder::GetBuild<'_>;
     #[doc = "Update build status (PUT /api/v1/builds/:id)\n\nSends a `PUT` request to `/api/v1/builds/{id}`\n\nArguments:\n- `id`: Build ID\n- `body`\n```ignore\nlet response = client.update_build()\n    .id(id)\n    .body(body)\n    .send()\n    .await;\n```"]
     fn update_build(&self) -> builder::UpdateBuild<'_>;
+    #[doc = "Delete a build record (DELETE /api/v1/builds/:id)\n\nOnly the record and its attached artifact list are deleted, the artifacts\nin repositories stay\n\nSends a `DELETE` request to `/api/v1/builds/{id}`\n\nArguments:\n- `id`: Build ID\n```ignore\nlet response = client.delete_build()\n    .id(id)\n    .send()\n    .await;\n```"]
+    fn delete_build(&self) -> builder::DeleteBuild<'_>;
     #[doc = "Attach artifacts to a build (POST /api/v1/builds/:id/artifacts)\n\nSends a `POST` request to `/api/v1/builds/{id}/artifacts`\n\nArguments:\n- `id`: Build ID\n- `body`\n```ignore\nlet response = client.add_build_artifacts()\n    .id(id)\n    .body(body)\n    .send()\n    .await;\n```"]
     fn add_build_artifacts(&self) -> builder::AddBuildArtifacts<'_>;
 }
@@ -125371,6 +128696,9 @@ impl ClientBuildsExt for Client {
     fn create_build(&self) -> builder::CreateBuild<'_> {
         builder::CreateBuild::new(self)
     }
+    fn delete_builds(&self) -> builder::DeleteBuilds<'_> {
+        builder::DeleteBuilds::new(self)
+    }
     fn get_build_diff(&self) -> builder::GetBuildDiff<'_> {
         builder::GetBuildDiff::new(self)
     }
@@ -125379,6 +128707,9 @@ impl ClientBuildsExt for Client {
     }
     fn update_build(&self) -> builder::UpdateBuild<'_> {
         builder::UpdateBuild::new(self)
+    }
+    fn delete_build(&self) -> builder::DeleteBuild<'_> {
+        builder::DeleteBuild::new(self)
     }
     fn add_build_artifacts(&self) -> builder::AddBuildArtifacts<'_> {
         builder::AddBuildArtifacts::new(self)
@@ -125422,6 +128753,30 @@ impl ClientBundlesExt for Client {
     }
     fn validate_bundle_manifest(&self) -> builder::ValidateBundleManifest<'_> {
         builder::ValidateBundleManifest::new(self)
+    }
+}
+pub trait ClientCondaExt {
+    #[doc = "Recent warm jobs of a repository, newest first\n\nSends a `GET` request to `/api/v1/conda/{key}/warm`\n\nArguments:\n- `key`: Repository key\n- `limit`: Page size (1-100, default 20).\n```ignore\nlet response = client.list_warms()\n    .key(key)\n    .limit(limit)\n    .send()\n    .await;\n```"]
+    fn list_warms(&self) -> builder::ListWarms<'_>;
+    #[doc = "Start warming a Remote's proxy cache from a stored environment (#4184)\n\nSends a `POST` request to `/api/v1/conda/{key}/warm`\n\nArguments:\n- `key`: Conda Remote or Virtual repository key\n- `body`\n```ignore\nlet response = client.start_warm()\n    .key(key)\n    .body(body)\n    .send()\n    .await;\n```"]
+    fn start_warm(&self) -> builder::StartWarm<'_>;
+    #[doc = "One warm job's progress, with the first items that did not warm\n\nSends a `GET` request to `/api/v1/conda/{key}/warm/{id}`\n\nArguments:\n- `key`: Repository key\n- `id`: Warm job id\n```ignore\nlet response = client.get_warm()\n    .key(key)\n    .id(id)\n    .send()\n    .await;\n```"]
+    fn get_warm(&self) -> builder::GetWarm<'_>;
+    #[doc = "Cancel an active warm job. Items already warmed stay cached\n\nSends a `DELETE` request to `/api/v1/conda/{key}/warm/{id}`\n\nArguments:\n- `key`: Repository key\n- `id`: Warm job id\n```ignore\nlet response = client.cancel_warm()\n    .key(key)\n    .id(id)\n    .send()\n    .await;\n```"]
+    fn cancel_warm(&self) -> builder::CancelWarm<'_>;
+}
+impl ClientCondaExt for Client {
+    fn list_warms(&self) -> builder::ListWarms<'_> {
+        builder::ListWarms::new(self)
+    }
+    fn start_warm(&self) -> builder::StartWarm<'_> {
+        builder::StartWarm::new(self)
+    }
+    fn get_warm(&self) -> builder::GetWarm<'_> {
+        builder::GetWarm::new(self)
+    }
+    fn cancel_warm(&self) -> builder::CancelWarm<'_> {
+        builder::CancelWarm::new(self)
     }
 }
 #[doc = "Per-repository email subscription management"]
@@ -126501,7 +129856,7 @@ pub trait ClientQuarantineExt {
     fn quarantine_artifact_now(&self) -> builder::QuarantineArtifactNow<'_>;
     #[doc = "Reject a quarantined artifact (admin only)\n\nSends a `POST` request to `/api/v1/quarantine/{artifact_id}/reject`\n\nArguments:\n- `artifact_id`: Artifact ID\n- `body`\n```ignore\nlet response = client.reject_quarantined_artifact()\n    .artifact_id(artifact_id)\n    .body(body)\n    .send()\n    .await;\n```"]
     fn reject_quarantined_artifact(&self) -> builder::RejectQuarantinedArtifact<'_>;
-    #[doc = "Release an artifact from quarantine (admin only)\n\nSends a `POST` request to `/api/v1/quarantine/{artifact_id}/release`\n\nArguments:\n- `artifact_id`: Artifact ID\n```ignore\nlet response = client.release_artifact()\n    .artifact_id(artifact_id)\n    .send()\n    .await;\n```"]
+    #[doc = "Release an artifact from quarantine (admin only)\n\nSends a `POST` request to `/api/v1/quarantine/{artifact_id}/release`\n\nArguments:\n- `artifact_id`: Artifact ID\n- `body`: Optional; an empty body releases the row as it reads now\n```ignore\nlet response = client.release_artifact()\n    .artifact_id(artifact_id)\n    .body(body)\n    .send()\n    .await;\n```"]
     fn release_artifact(&self) -> builder::ReleaseArtifact<'_>;
 }
 impl ClientQuarantineExt for Client {
@@ -126607,7 +129962,7 @@ pub trait ClientRepositoriesExt {
     fn get_stale_if_error_grace(&self) -> builder::GetStaleIfErrorGrace<'_>;
     #[doc = "Set the `stale-if-error` grace window for a repository (#4581)\n\nSends a `PUT` request to `/api/v1/repositories/{key}/stale-if-error-grace`\n\nArguments:\n- `key`: Repository key\n- `body`\n```ignore\nlet response = client.set_stale_if_error_grace()\n    .key(key)\n    .body(body)\n    .send()\n    .await;\n```"]
     fn set_stale_if_error_grace(&self) -> builder::SetStaleIfErrorGrace<'_>;
-    #[doc = "Get deduplicated storage accounting for a repository (#2056)\n\nReturns the true physical footprint (with dedup savings) from the\nmaterialized stats cache. Same visibility rules as `get_repository`:\npublic repos and repo members pass; everyone else gets an existence-hiding\n404.\n\nThe whole-instance aggregate `instance_unique_bytes` is admin-only and is\nomitted for non-admin/anonymous callers; they receive only this\nrepository's own figures.\n\nOn cloud (instance-scope) backends the dedup breakdown (`physical_bytes`,\n`unique_bytes`, `shared_bytes`, `dedup_ratio`) is cross-tenant-derivable and\nis likewise restricted to admins (#2560); non-admins/anon see only their\nrepository's `logical_bytes`, `blob_count`, `dedup_scope` and `computed_at`.\n\nSends a `GET` request to `/api/v1/repositories/{key}/storage`\n\nArguments:\n- `key`: Repository key\n```ignore\nlet response = client.get_repository_storage()\n    .key(key)\n    .send()\n    .await;\n```"]
+    #[doc = "Get deduplicated storage accounting for a repository (#2056)\n\nReturns the true physical footprint (with dedup savings) from the\nmaterialized stats cache. Same visibility rules as `get_repository`:\npublic repos and repo members pass; everyone else gets an existence-hiding\n404.\n\nThe whole-instance aggregate `instance_unique_bytes` is admin-only and is\nomitted for non-admin/anonymous callers; they receive only this\nrepository's own figures. On a Remote, `proxy_cache_cap_bytes` is likewise\nincluded only for callers who could read the cap endpoint (repository\nadmins), so viewers do not see an admin setting (#5226).\n\nOn cloud (instance-scope) backends the dedup breakdown (`physical_bytes`,\n`unique_bytes`, `shared_bytes`, `dedup_ratio`) is cross-tenant-derivable and\nis likewise restricted to admins (#2560); non-admins/anon see only their\nrepository's `logical_bytes`, `blob_count`, `dedup_scope` and `computed_at`.\n\nSends a `GET` request to `/api/v1/repositories/{key}/storage`\n\nArguments:\n- `key`: Repository key\n```ignore\nlet response = client.get_repository_storage()\n    .key(key)\n    .send()\n    .await;\n```"]
     fn get_repository_storage(&self) -> builder::GetRepositoryStorage<'_>;
     #[doc = "POST /api/v1/repositories/{key}/storage-gc\n\nRepository-scoped storage garbage collection (web #708): the endpoint the\nweb UI's per-repo storage panel calls with `{dry_run: true}` for its\n\"reclaimable now\" estimate.\n\nSemantics: every candidate sweep of [`StorageGcService::run_gc`] is\nrestricted to rows owned by this repository (soft-deleted artifacts,\nabandoned OCI upload sessions, orphaned upload cleanup keys, and orphaned\nMaven flat-object attribution rows), while the orphan *predicates* stay\ninstance-wide — a storage key is only reclaimed (or counted, on a dry\nrun) when no live artifact, tag, blob, or manifest reference exists for\nit anywhere on the instance. The dry-run estimate is therefore\ndedup-aware: bytes still shared with another repository are never\nreported as reclaimable. On shared (cloud) backends a live run\nhard-deletes every repository's soft-deleted rows for a reclaimed key,\nexactly as the instance-wide pass would. Admin-gated like the\ninstance-wide endpoint.\n\nSends a `POST` request to `/api/v1/repositories/{key}/storage-gc`\n\nArguments:\n- `key`: Repository key\n- `body`\n```ignore\nlet response = client.run_repository_storage_gc()\n    .key(key)\n    .body(body)\n    .send()\n    .await;\n```"]
     fn run_repository_storage_gc(&self) -> builder::RunRepositoryStorageGc<'_>;
@@ -126623,6 +129978,10 @@ pub trait ClientRepositoriesExt {
     fn set_upstream_filter(&self) -> builder::SetUpstreamFilter<'_>;
     #[doc = "Remove the upstream filter of a remote repository\n\nSends a `DELETE` request to `/api/v1/repositories/{key}/upstream-filter`\n\nArguments:\n- `key`: Repository key\n```ignore\nlet response = client.delete_upstream_filter()\n    .key(key)\n    .send()\n    .await;\n```"]
     fn delete_upstream_filter(&self) -> builder::DeleteUpstreamFilter<'_>;
+    #[doc = "Get the upstream transfer limits of a repository (#6400)\n\nSends a `GET` request to `/api/v1/repositories/{key}/upstream-limits`\n\nArguments:\n- `key`: Repository key\n```ignore\nlet response = client.get_upstream_limits()\n    .key(key)\n    .send()\n    .await;\n```"]
+    fn get_upstream_limits(&self) -> builder::GetUpstreamLimits<'_>;
+    #[doc = "Set the upstream transfer limits of a remote (proxy) repository (#6400)\n\nSends a `PUT` request to `/api/v1/repositories/{key}/upstream-limits`\n\nArguments:\n- `key`: Repository key\n- `body`\n```ignore\nlet response = client.set_upstream_limits()\n    .key(key)\n    .body(body)\n    .send()\n    .await;\n```"]
+    fn set_upstream_limits(&self) -> builder::SetUpstreamLimits<'_>;
     #[doc = "Get the upstream mode (online / cache-only) of a repository\n\nSends a `GET` request to `/api/v1/repositories/{key}/upstream-mode`\n\nArguments:\n- `key`: Repository key\n```ignore\nlet response = client.get_upstream_mode()\n    .key(key)\n    .send()\n    .await;\n```"]
     fn get_upstream_mode(&self) -> builder::GetUpstreamMode<'_>;
     #[doc = "Set the upstream mode (online / cache-only) of a remote (proxy) repository\n\nSends a `PUT` request to `/api/v1/repositories/{key}/upstream-mode`\n\nArguments:\n- `key`: Repository key\n- `body`\n```ignore\nlet response = client.set_upstream_mode()\n    .key(key)\n    .body(body)\n    .send()\n    .await;\n```"]
@@ -126786,6 +130145,12 @@ impl ClientRepositoriesExt for Client {
     }
     fn delete_upstream_filter(&self) -> builder::DeleteUpstreamFilter<'_> {
         builder::DeleteUpstreamFilter::new(self)
+    }
+    fn get_upstream_limits(&self) -> builder::GetUpstreamLimits<'_> {
+        builder::GetUpstreamLimits::new(self)
+    }
+    fn set_upstream_limits(&self) -> builder::SetUpstreamLimits<'_> {
+        builder::SetUpstreamLimits::new(self)
     }
     fn get_upstream_mode(&self) -> builder::GetUpstreamMode<'_> {
         builder::GetUpstreamMode::new(self)
@@ -133304,6 +136669,7 @@ pub mod builder {
             match response.status().as_u16() {
                 200u16 => crate::raw::parse_response(response).await,
                 401u16 => Err(Error::from_response(response).await),
+                409u16 => Err(Error::from_response(response).await),
                 500u16 => Err(Error::from_response(response).await),
                 _ => Err(Error::from_response(response).await),
             }
@@ -133602,6 +136968,7 @@ pub mod builder {
             let response = result?;
             match response.status().as_u16() {
                 200u16 => crate::raw::parse_response(response).await,
+                409u16 => Err(Error::from_response(response).await),
                 500u16 => Err(Error::from_response(response).await),
                 _ => Err(Error::from_response(response).await),
             }
@@ -133835,6 +137202,95 @@ pub mod builder {
             match response.status().as_u16() {
                 200u16 => crate::raw::parse_response(response).await,
                 400u16 => Err(Error::from_response(response).await),
+                403u16 => Err(Error::from_response(response).await),
+                _ => Err(Error::from_response(response).await),
+            }
+        }
+    }
+    #[doc = "Builder for [`ClientAdminExt::get_conda_alias_map_status`]\n\n[`ClientAdminExt::get_conda_alias_map_status`]: super::ClientAdminExt::get_conda_alias_map_status"]
+    #[derive(Debug, Clone)]
+    pub struct GetCondaAliasMapStatus<'a> {
+        client: &'a super::Client,
+    }
+    impl<'a> GetCondaAliasMapStatus<'a> {
+        pub fn new(client: &'a super::Client) -> Self {
+            Self { client: client }
+        }
+        #[doc = "Sends a `GET` request to `/api/v1/admin/security/conda-alias-map`"]
+        pub async fn send(self) -> Result<ResponseValue<types::AliasMapStatus>, Error> {
+            let Self { client } = self;
+            let url = format!("{}/api/v1/admin/security/conda-alias-map", client.baseurl,);
+            let mut header_map = ::reqwest::header::HeaderMap::with_capacity(1usize);
+            header_map.append(
+                ::reqwest::header::HeaderName::from_static("api-version"),
+                ::reqwest::header::HeaderValue::from_static(super::Client::api_version()),
+            );
+            #[allow(unused_mut)]
+            let mut request = client
+                .client
+                .get(url)
+                .header(
+                    ::reqwest::header::ACCEPT,
+                    ::reqwest::header::HeaderValue::from_static("application/json"),
+                )
+                .headers(header_map)
+                .build()?;
+            let info = OperationInfo {
+                operation_id: "get_conda_alias_map_status",
+            };
+            client.pre::<()>(&mut request, &info).await?;
+            let result = client.exec(request, &info).await;
+            client.post::<()>(&result, &info).await?;
+            let response = result?;
+            match response.status().as_u16() {
+                200u16 => crate::raw::parse_response(response).await,
+                401u16 => Err(Error::from_response(response).await),
+                403u16 => Err(Error::from_response(response).await),
+                _ => Err(Error::from_response(response).await),
+            }
+        }
+    }
+    #[doc = "Builder for [`ClientAdminExt::reload_conda_alias_map`]\n\n[`ClientAdminExt::reload_conda_alias_map`]: super::ClientAdminExt::reload_conda_alias_map"]
+    #[derive(Debug, Clone)]
+    pub struct ReloadCondaAliasMap<'a> {
+        client: &'a super::Client,
+    }
+    impl<'a> ReloadCondaAliasMap<'a> {
+        pub fn new(client: &'a super::Client) -> Self {
+            Self { client: client }
+        }
+        #[doc = "Sends a `POST` request to `/api/v1/admin/security/conda-alias-map/reload`"]
+        pub async fn send(self) -> Result<ResponseValue<types::AliasMapStatus>, Error> {
+            let Self { client } = self;
+            let url = format!(
+                "{}/api/v1/admin/security/conda-alias-map/reload",
+                client.baseurl,
+            );
+            let mut header_map = ::reqwest::header::HeaderMap::with_capacity(1usize);
+            header_map.append(
+                ::reqwest::header::HeaderName::from_static("api-version"),
+                ::reqwest::header::HeaderValue::from_static(super::Client::api_version()),
+            );
+            #[allow(unused_mut)]
+            let mut request = client
+                .client
+                .post(url)
+                .header(
+                    ::reqwest::header::ACCEPT,
+                    ::reqwest::header::HeaderValue::from_static("application/json"),
+                )
+                .headers(header_map)
+                .build()?;
+            let info = OperationInfo {
+                operation_id: "reload_conda_alias_map",
+            };
+            client.pre::<()>(&mut request, &info).await?;
+            let result = client.exec(request, &info).await;
+            client.post::<()>(&result, &info).await?;
+            let response = result?;
+            match response.status().as_u16() {
+                200u16 => crate::raw::parse_response(response).await,
+                401u16 => Err(Error::from_response(response).await),
                 403u16 => Err(Error::from_response(response).await),
                 _ => Err(Error::from_response(response).await),
             }
@@ -134310,6 +137766,49 @@ pub mod builder {
             match response.status().as_u16() {
                 200u16 => crate::raw::parse_response(response).await,
                 400u16 => Err(Error::from_response(response).await),
+                401u16 => Err(Error::from_response(response).await),
+                403u16 => Err(Error::from_response(response).await),
+                _ => Err(Error::from_response(response).await),
+            }
+        }
+    }
+    #[doc = "Builder for [`ClientAdminExt::get_vuln_db_status`]\n\n[`ClientAdminExt::get_vuln_db_status`]: super::ClientAdminExt::get_vuln_db_status"]
+    #[derive(Debug, Clone)]
+    pub struct GetVulnDbStatus<'a> {
+        client: &'a super::Client,
+    }
+    impl<'a> GetVulnDbStatus<'a> {
+        pub fn new(client: &'a super::Client) -> Self {
+            Self { client: client }
+        }
+        #[doc = "Sends a `GET` request to `/api/v1/admin/security/vuln-db`"]
+        pub async fn send(self) -> Result<ResponseValue<types::VulnDbStatusReport>, Error> {
+            let Self { client } = self;
+            let url = format!("{}/api/v1/admin/security/vuln-db", client.baseurl,);
+            let mut header_map = ::reqwest::header::HeaderMap::with_capacity(1usize);
+            header_map.append(
+                ::reqwest::header::HeaderName::from_static("api-version"),
+                ::reqwest::header::HeaderValue::from_static(super::Client::api_version()),
+            );
+            #[allow(unused_mut)]
+            let mut request = client
+                .client
+                .get(url)
+                .header(
+                    ::reqwest::header::ACCEPT,
+                    ::reqwest::header::HeaderValue::from_static("application/json"),
+                )
+                .headers(header_map)
+                .build()?;
+            let info = OperationInfo {
+                operation_id: "get_vuln_db_status",
+            };
+            client.pre::<()>(&mut request, &info).await?;
+            let result = client.exec(request, &info).await;
+            client.post::<()>(&result, &info).await?;
+            let response = result?;
+            match response.status().as_u16() {
+                200u16 => crate::raw::parse_response(response).await,
                 401u16 => Err(Error::from_response(response).await),
                 403u16 => Err(Error::from_response(response).await),
                 _ => Err(Error::from_response(response).await),
@@ -138957,7 +142456,7 @@ pub mod builder {
             self
         }
         #[doc = "Sends a `POST` request to `/api/v1/auth/logout`"]
-        pub async fn send(self) -> Result<ResponseValue<()>, Error> {
+        pub async fn send(self) -> Result<ResponseValue<types::LogoutResponse>, Error> {
             let Self { client, body } = self;
             let body = body
                 .and_then(|v| types::RefreshTokenRequest::try_from(v).map_err(|e| e.to_string()))
@@ -138972,6 +142471,10 @@ pub mod builder {
             let mut request = client
                 .client
                 .post(url)
+                .header(
+                    ::reqwest::header::ACCEPT,
+                    ::reqwest::header::HeaderValue::from_static("application/json"),
+                )
                 .json(&body)
                 .headers(header_map)
                 .build()?;
@@ -138983,7 +142486,7 @@ pub mod builder {
             client.post::<()>(&result, &info).await?;
             let response = result?;
             match response.status().as_u16() {
-                200u16 => Ok(ResponseValue::empty(response)),
+                200u16 => crate::raw::parse_response(response).await,
                 _ => Err(Error::from_response(response).await),
             }
         }
@@ -140587,6 +144090,78 @@ pub mod builder {
             }
         }
     }
+    #[doc = "Builder for [`ClientBuildsExt::delete_builds`]\n\n[`ClientBuildsExt::delete_builds`]: super::ClientBuildsExt::delete_builds"]
+    #[derive(Debug, Clone)]
+    pub struct DeleteBuilds<'a> {
+        client: &'a super::Client,
+        body: Result<types::builder::DeleteBuildsRequest, String>,
+    }
+    impl<'a> DeleteBuilds<'a> {
+        pub fn new(client: &'a super::Client) -> Self {
+            Self {
+                client: client,
+                body: Ok(::std::default::Default::default()),
+            }
+        }
+        pub fn body<V>(mut self, value: V) -> Self
+        where
+            V: std::convert::TryInto<types::DeleteBuildsRequest>,
+            <V as std::convert::TryInto<types::DeleteBuildsRequest>>::Error: std::fmt::Display,
+        {
+            self.body = value
+                .try_into()
+                .map(From::from)
+                .map_err(|s| format!("conversion to `DeleteBuildsRequest` for body failed: {}", s));
+            self
+        }
+        pub fn body_map<F>(mut self, f: F) -> Self
+        where
+            F: std::ops::FnOnce(
+                    types::builder::DeleteBuildsRequest,
+                ) -> types::builder::DeleteBuildsRequest,
+        {
+            self.body = self.body.map(f);
+            self
+        }
+        #[doc = "Sends a `POST` request to `/api/v1/builds/delete`"]
+        pub async fn send(self) -> Result<ResponseValue<types::DeleteBuildsResponse>, Error> {
+            let Self { client, body } = self;
+            let body = body
+                .and_then(|v| types::DeleteBuildsRequest::try_from(v).map_err(|e| e.to_string()))
+                .map_err(Error::InvalidRequest)?;
+            let url = format!("{}/api/v1/builds/delete", client.baseurl,);
+            let mut header_map = ::reqwest::header::HeaderMap::with_capacity(1usize);
+            header_map.append(
+                ::reqwest::header::HeaderName::from_static("api-version"),
+                ::reqwest::header::HeaderValue::from_static(super::Client::api_version()),
+            );
+            #[allow(unused_mut)]
+            let mut request = client
+                .client
+                .post(url)
+                .header(
+                    ::reqwest::header::ACCEPT,
+                    ::reqwest::header::HeaderValue::from_static("application/json"),
+                )
+                .json(&body)
+                .headers(header_map)
+                .build()?;
+            let info = OperationInfo {
+                operation_id: "delete_builds",
+            };
+            client.pre::<()>(&mut request, &info).await?;
+            let result = client.exec(request, &info).await;
+            client.post::<()>(&result, &info).await?;
+            let response = result?;
+            match response.status().as_u16() {
+                200u16 => crate::raw::parse_response(response).await,
+                400u16 => Err(Error::from_response(response).await),
+                401u16 => Err(Error::from_response(response).await),
+                403u16 => Err(Error::from_response(response).await),
+                _ => Err(Error::from_response(response).await),
+            }
+        }
+    }
     #[doc = "Builder for [`ClientBuildsExt::get_build_diff`]\n\n[`ClientBuildsExt::get_build_diff`]: super::ClientBuildsExt::get_build_diff"]
     #[derive(Debug, Clone)]
     pub struct GetBuildDiff<'a> {
@@ -140803,6 +144378,60 @@ pub mod builder {
             let response = result?;
             match response.status().as_u16() {
                 200u16 => crate::raw::parse_response(response).await,
+                401u16 => Err(Error::from_response(response).await),
+                403u16 => Err(Error::from_response(response).await),
+                404u16 => Err(Error::from_response(response).await),
+                _ => Err(Error::from_response(response).await),
+            }
+        }
+    }
+    #[doc = "Builder for [`ClientBuildsExt::delete_build`]\n\n[`ClientBuildsExt::delete_build`]: super::ClientBuildsExt::delete_build"]
+    #[derive(Debug, Clone)]
+    pub struct DeleteBuild<'a> {
+        client: &'a super::Client,
+        id: Result<::uuid::Uuid, String>,
+    }
+    impl<'a> DeleteBuild<'a> {
+        pub fn new(client: &'a super::Client) -> Self {
+            Self {
+                client: client,
+                id: Err("id was not initialized".to_string()),
+            }
+        }
+        pub fn id<V>(mut self, value: V) -> Self
+        where
+            V: std::convert::TryInto<::uuid::Uuid>,
+        {
+            self.id = value
+                .try_into()
+                .map_err(|_| "conversion to `:: uuid :: Uuid` for id failed".to_string());
+            self
+        }
+        #[doc = "Sends a `DELETE` request to `/api/v1/builds/{id}`"]
+        pub async fn send(self) -> Result<ResponseValue<()>, Error> {
+            let Self { client, id } = self;
+            let id = id.map_err(Error::InvalidRequest)?;
+            let url = format!(
+                "{}/api/v1/builds/{}",
+                client.baseurl,
+                encode_path(&id.to_string()),
+            );
+            let mut header_map = ::reqwest::header::HeaderMap::with_capacity(1usize);
+            header_map.append(
+                ::reqwest::header::HeaderName::from_static("api-version"),
+                ::reqwest::header::HeaderValue::from_static(super::Client::api_version()),
+            );
+            #[allow(unused_mut)]
+            let mut request = client.client.delete(url).headers(header_map).build()?;
+            let info = OperationInfo {
+                operation_id: "delete_build",
+            };
+            client.pre::<()>(&mut request, &info).await?;
+            let result = client.exec(request, &info).await;
+            client.post::<()>(&result, &info).await?;
+            let response = result?;
+            match response.status().as_u16() {
+                204u16 => Ok(ResponseValue::empty(response)),
                 401u16 => Err(Error::from_response(response).await),
                 403u16 => Err(Error::from_response(response).await),
                 404u16 => Err(Error::from_response(response).await),
@@ -141391,6 +145020,330 @@ pub mod builder {
             match response.status().as_u16() {
                 200u16 => crate::raw::parse_response(response).await,
                 403u16 => Err(Error::from_response(response).await),
+                _ => Err(Error::from_response(response).await),
+            }
+        }
+    }
+    #[doc = "Builder for [`ClientCondaExt::list_warms`]\n\n[`ClientCondaExt::list_warms`]: super::ClientCondaExt::list_warms"]
+    #[derive(Debug, Clone)]
+    pub struct ListWarms<'a> {
+        client: &'a super::Client,
+        key: Result<::std::string::String, String>,
+        limit: Result<Option<i64>, String>,
+    }
+    impl<'a> ListWarms<'a> {
+        pub fn new(client: &'a super::Client) -> Self {
+            Self {
+                client: client,
+                key: Err("key was not initialized".to_string()),
+                limit: Ok(None),
+            }
+        }
+        pub fn key<V>(mut self, value: V) -> Self
+        where
+            V: std::convert::TryInto<::std::string::String>,
+        {
+            self.key = value.try_into().map_err(|_| {
+                "conversion to `:: std :: string :: String` for key failed".to_string()
+            });
+            self
+        }
+        pub fn limit<V>(mut self, value: V) -> Self
+        where
+            V: std::convert::TryInto<i64>,
+        {
+            self.limit = value
+                .try_into()
+                .map(Some)
+                .map_err(|_| "conversion to `i64` for limit failed".to_string());
+            self
+        }
+        #[doc = "Sends a `GET` request to `/api/v1/conda/{key}/warm`"]
+        pub async fn send(
+            self,
+        ) -> Result<
+            ResponseValue<::serde_json::Map<::std::string::String, ::serde_json::Value>>,
+            Error,
+        > {
+            let Self { client, key, limit } = self;
+            let key = key.map_err(Error::InvalidRequest)?;
+            let limit = limit.map_err(Error::InvalidRequest)?;
+            let url = format!(
+                "{}/api/v1/conda/{}/warm",
+                client.baseurl,
+                encode_path(&key.to_string()),
+            );
+            let mut header_map = ::reqwest::header::HeaderMap::with_capacity(1usize);
+            header_map.append(
+                ::reqwest::header::HeaderName::from_static("api-version"),
+                ::reqwest::header::HeaderValue::from_static(super::Client::api_version()),
+            );
+            #[allow(unused_mut)]
+            let mut request = client
+                .client
+                .get(url)
+                .header(
+                    ::reqwest::header::ACCEPT,
+                    ::reqwest::header::HeaderValue::from_static("application/json"),
+                )
+                .query(&progenitor_client::QueryParam::new("limit", &limit))
+                .headers(header_map)
+                .build()?;
+            let info = OperationInfo {
+                operation_id: "list_warms",
+            };
+            client.pre::<()>(&mut request, &info).await?;
+            let result = client.exec(request, &info).await;
+            client.post::<()>(&result, &info).await?;
+            let response = result?;
+            match response.status().as_u16() {
+                200u16 => crate::raw::parse_response(response).await,
+                401u16 => Err(Error::from_response(response).await),
+                403u16 => Err(Error::from_response(response).await),
+                404u16 => Err(Error::from_response(response).await),
+                _ => Err(Error::from_response(response).await),
+            }
+        }
+    }
+    #[doc = "Builder for [`ClientCondaExt::start_warm`]\n\n[`ClientCondaExt::start_warm`]: super::ClientCondaExt::start_warm"]
+    #[derive(Debug, Clone)]
+    pub struct StartWarm<'a> {
+        client: &'a super::Client,
+        key: Result<::std::string::String, String>,
+        body: Result<types::builder::StartWarmRequest, String>,
+    }
+    impl<'a> StartWarm<'a> {
+        pub fn new(client: &'a super::Client) -> Self {
+            Self {
+                client: client,
+                key: Err("key was not initialized".to_string()),
+                body: Ok(::std::default::Default::default()),
+            }
+        }
+        pub fn key<V>(mut self, value: V) -> Self
+        where
+            V: std::convert::TryInto<::std::string::String>,
+        {
+            self.key = value.try_into().map_err(|_| {
+                "conversion to `:: std :: string :: String` for key failed".to_string()
+            });
+            self
+        }
+        pub fn body<V>(mut self, value: V) -> Self
+        where
+            V: std::convert::TryInto<types::StartWarmRequest>,
+            <V as std::convert::TryInto<types::StartWarmRequest>>::Error: std::fmt::Display,
+        {
+            self.body = value
+                .try_into()
+                .map(From::from)
+                .map_err(|s| format!("conversion to `StartWarmRequest` for body failed: {}", s));
+            self
+        }
+        pub fn body_map<F>(mut self, f: F) -> Self
+        where
+            F: std::ops::FnOnce(
+                    types::builder::StartWarmRequest,
+                ) -> types::builder::StartWarmRequest,
+        {
+            self.body = self.body.map(f);
+            self
+        }
+        #[doc = "Sends a `POST` request to `/api/v1/conda/{key}/warm`"]
+        pub async fn send(
+            self,
+        ) -> Result<
+            ResponseValue<::serde_json::Map<::std::string::String, ::serde_json::Value>>,
+            Error,
+        > {
+            let Self { client, key, body } = self;
+            let key = key.map_err(Error::InvalidRequest)?;
+            let body = body
+                .and_then(|v| types::StartWarmRequest::try_from(v).map_err(|e| e.to_string()))
+                .map_err(Error::InvalidRequest)?;
+            let url = format!(
+                "{}/api/v1/conda/{}/warm",
+                client.baseurl,
+                encode_path(&key.to_string()),
+            );
+            let mut header_map = ::reqwest::header::HeaderMap::with_capacity(1usize);
+            header_map.append(
+                ::reqwest::header::HeaderName::from_static("api-version"),
+                ::reqwest::header::HeaderValue::from_static(super::Client::api_version()),
+            );
+            #[allow(unused_mut)]
+            let mut request = client
+                .client
+                .post(url)
+                .header(
+                    ::reqwest::header::ACCEPT,
+                    ::reqwest::header::HeaderValue::from_static("application/json"),
+                )
+                .json(&body)
+                .headers(header_map)
+                .build()?;
+            let info = OperationInfo {
+                operation_id: "start_warm",
+            };
+            client.pre::<()>(&mut request, &info).await?;
+            let result = client.exec(request, &info).await;
+            client.post::<()>(&result, &info).await?;
+            let response = result?;
+            match response.status().as_u16() {
+                200u16 => crate::raw::parse_response(response).await,
+                202u16 => crate::raw::parse_response(response).await,
+                400u16 => Err(Error::from_response(response).await),
+                401u16 => Err(Error::from_response(response).await),
+                403u16 => Err(Error::from_response(response).await),
+                404u16 => Err(Error::from_response(response).await),
+                _ => Err(Error::from_response(response).await),
+            }
+        }
+    }
+    #[doc = "Builder for [`ClientCondaExt::get_warm`]\n\n[`ClientCondaExt::get_warm`]: super::ClientCondaExt::get_warm"]
+    #[derive(Debug, Clone)]
+    pub struct GetWarm<'a> {
+        client: &'a super::Client,
+        key: Result<::std::string::String, String>,
+        id: Result<::uuid::Uuid, String>,
+    }
+    impl<'a> GetWarm<'a> {
+        pub fn new(client: &'a super::Client) -> Self {
+            Self {
+                client: client,
+                key: Err("key was not initialized".to_string()),
+                id: Err("id was not initialized".to_string()),
+            }
+        }
+        pub fn key<V>(mut self, value: V) -> Self
+        where
+            V: std::convert::TryInto<::std::string::String>,
+        {
+            self.key = value.try_into().map_err(|_| {
+                "conversion to `:: std :: string :: String` for key failed".to_string()
+            });
+            self
+        }
+        pub fn id<V>(mut self, value: V) -> Self
+        where
+            V: std::convert::TryInto<::uuid::Uuid>,
+        {
+            self.id = value
+                .try_into()
+                .map_err(|_| "conversion to `:: uuid :: Uuid` for id failed".to_string());
+            self
+        }
+        #[doc = "Sends a `GET` request to `/api/v1/conda/{key}/warm/{id}`"]
+        pub async fn send(
+            self,
+        ) -> Result<
+            ResponseValue<::serde_json::Map<::std::string::String, ::serde_json::Value>>,
+            Error,
+        > {
+            let Self { client, key, id } = self;
+            let key = key.map_err(Error::InvalidRequest)?;
+            let id = id.map_err(Error::InvalidRequest)?;
+            let url = format!(
+                "{}/api/v1/conda/{}/warm/{}",
+                client.baseurl,
+                encode_path(&key.to_string()),
+                encode_path(&id.to_string()),
+            );
+            let mut header_map = ::reqwest::header::HeaderMap::with_capacity(1usize);
+            header_map.append(
+                ::reqwest::header::HeaderName::from_static("api-version"),
+                ::reqwest::header::HeaderValue::from_static(super::Client::api_version()),
+            );
+            #[allow(unused_mut)]
+            let mut request = client
+                .client
+                .get(url)
+                .header(
+                    ::reqwest::header::ACCEPT,
+                    ::reqwest::header::HeaderValue::from_static("application/json"),
+                )
+                .headers(header_map)
+                .build()?;
+            let info = OperationInfo {
+                operation_id: "get_warm",
+            };
+            client.pre::<()>(&mut request, &info).await?;
+            let result = client.exec(request, &info).await;
+            client.post::<()>(&result, &info).await?;
+            let response = result?;
+            match response.status().as_u16() {
+                200u16 => crate::raw::parse_response(response).await,
+                401u16 => Err(Error::from_response(response).await),
+                403u16 => Err(Error::from_response(response).await),
+                404u16 => Err(Error::from_response(response).await),
+                _ => Err(Error::from_response(response).await),
+            }
+        }
+    }
+    #[doc = "Builder for [`ClientCondaExt::cancel_warm`]\n\n[`ClientCondaExt::cancel_warm`]: super::ClientCondaExt::cancel_warm"]
+    #[derive(Debug, Clone)]
+    pub struct CancelWarm<'a> {
+        client: &'a super::Client,
+        key: Result<::std::string::String, String>,
+        id: Result<::uuid::Uuid, String>,
+    }
+    impl<'a> CancelWarm<'a> {
+        pub fn new(client: &'a super::Client) -> Self {
+            Self {
+                client: client,
+                key: Err("key was not initialized".to_string()),
+                id: Err("id was not initialized".to_string()),
+            }
+        }
+        pub fn key<V>(mut self, value: V) -> Self
+        where
+            V: std::convert::TryInto<::std::string::String>,
+        {
+            self.key = value.try_into().map_err(|_| {
+                "conversion to `:: std :: string :: String` for key failed".to_string()
+            });
+            self
+        }
+        pub fn id<V>(mut self, value: V) -> Self
+        where
+            V: std::convert::TryInto<::uuid::Uuid>,
+        {
+            self.id = value
+                .try_into()
+                .map_err(|_| "conversion to `:: uuid :: Uuid` for id failed".to_string());
+            self
+        }
+        #[doc = "Sends a `DELETE` request to `/api/v1/conda/{key}/warm/{id}`"]
+        pub async fn send(self) -> Result<ResponseValue<()>, Error> {
+            let Self { client, key, id } = self;
+            let key = key.map_err(Error::InvalidRequest)?;
+            let id = id.map_err(Error::InvalidRequest)?;
+            let url = format!(
+                "{}/api/v1/conda/{}/warm/{}",
+                client.baseurl,
+                encode_path(&key.to_string()),
+                encode_path(&id.to_string()),
+            );
+            let mut header_map = ::reqwest::header::HeaderMap::with_capacity(1usize);
+            header_map.append(
+                ::reqwest::header::HeaderName::from_static("api-version"),
+                ::reqwest::header::HeaderValue::from_static(super::Client::api_version()),
+            );
+            #[allow(unused_mut)]
+            let mut request = client.client.delete(url).headers(header_map).build()?;
+            let info = OperationInfo {
+                operation_id: "cancel_warm",
+            };
+            client.pre::<()>(&mut request, &info).await?;
+            let result = client.exec(request, &info).await;
+            client.post::<()>(&result, &info).await?;
+            let response = result?;
+            match response.status().as_u16() {
+                204u16 => Ok(ResponseValue::empty(response)),
+                401u16 => Err(Error::from_response(response).await),
+                403u16 => Err(Error::from_response(response).await),
+                404u16 => Err(Error::from_response(response).await),
+                409u16 => Err(Error::from_response(response).await),
                 _ => Err(Error::from_response(response).await),
             }
         }
@@ -153565,12 +157518,14 @@ pub mod builder {
     pub struct ReleaseArtifact<'a> {
         client: &'a super::Client,
         artifact_id: Result<::uuid::Uuid, String>,
+        body: Result<types::builder::ReleaseRequest, String>,
     }
     impl<'a> ReleaseArtifact<'a> {
         pub fn new(client: &'a super::Client) -> Self {
             Self {
                 client: client,
                 artifact_id: Err("artifact_id was not initialized".to_string()),
+                body: Ok(::std::default::Default::default()),
             }
         }
         pub fn artifact_id<V>(mut self, value: V) -> Self
@@ -153582,13 +157537,35 @@ pub mod builder {
                 .map_err(|_| "conversion to `:: uuid :: Uuid` for artifact_id failed".to_string());
             self
         }
+        pub fn body<V>(mut self, value: V) -> Self
+        where
+            V: std::convert::TryInto<types::ReleaseRequest>,
+            <V as std::convert::TryInto<types::ReleaseRequest>>::Error: std::fmt::Display,
+        {
+            self.body = value
+                .try_into()
+                .map(From::from)
+                .map_err(|s| format!("conversion to `ReleaseRequest` for body failed: {}", s));
+            self
+        }
+        pub fn body_map<F>(mut self, f: F) -> Self
+        where
+            F: std::ops::FnOnce(types::builder::ReleaseRequest) -> types::builder::ReleaseRequest,
+        {
+            self.body = self.body.map(f);
+            self
+        }
         #[doc = "Sends a `POST` request to `/api/v1/quarantine/{artifact_id}/release`"]
         pub async fn send(self) -> Result<ResponseValue<types::QuarantineActionResponse>, Error> {
             let Self {
                 client,
                 artifact_id,
+                body,
             } = self;
             let artifact_id = artifact_id.map_err(Error::InvalidRequest)?;
+            let body = body
+                .and_then(|v| types::ReleaseRequest::try_from(v).map_err(|e| e.to_string()))
+                .map_err(Error::InvalidRequest)?;
             let url = format!(
                 "{}/api/v1/quarantine/{}/release",
                 client.baseurl,
@@ -153607,6 +157584,7 @@ pub mod builder {
                     ::reqwest::header::ACCEPT,
                     ::reqwest::header::HeaderValue::from_static("application/json"),
                 )
+                .json(&body)
                 .headers(header_map)
                 .build()?;
             let info = OperationInfo {
@@ -153618,6 +157596,7 @@ pub mod builder {
             let response = result?;
             match response.status().as_u16() {
                 200u16 => crate::raw::parse_response(response).await,
+                400u16 => Err(Error::from_response(response).await),
                 401u16 => Err(Error::from_response(response).await),
                 403u16 => Err(Error::from_response(response).await),
                 404u16 => Err(Error::from_response(response).await),
@@ -162124,6 +166103,158 @@ pub mod builder {
             }
         }
     }
+    #[doc = "Builder for [`ClientRepositoriesExt::get_upstream_limits`]\n\n[`ClientRepositoriesExt::get_upstream_limits`]: super::ClientRepositoriesExt::get_upstream_limits"]
+    #[derive(Debug, Clone)]
+    pub struct GetUpstreamLimits<'a> {
+        client: &'a super::Client,
+        key: Result<::std::string::String, String>,
+    }
+    impl<'a> GetUpstreamLimits<'a> {
+        pub fn new(client: &'a super::Client) -> Self {
+            Self {
+                client: client,
+                key: Err("key was not initialized".to_string()),
+            }
+        }
+        pub fn key<V>(mut self, value: V) -> Self
+        where
+            V: std::convert::TryInto<::std::string::String>,
+        {
+            self.key = value.try_into().map_err(|_| {
+                "conversion to `:: std :: string :: String` for key failed".to_string()
+            });
+            self
+        }
+        #[doc = "Sends a `GET` request to `/api/v1/repositories/{key}/upstream-limits`"]
+        pub async fn send(self) -> Result<ResponseValue<types::UpstreamLimitsResponse>, Error> {
+            let Self { client, key } = self;
+            let key = key.map_err(Error::InvalidRequest)?;
+            let url = format!(
+                "{}/api/v1/repositories/{}/upstream-limits",
+                client.baseurl,
+                encode_path(&key.to_string()),
+            );
+            let mut header_map = ::reqwest::header::HeaderMap::with_capacity(1usize);
+            header_map.append(
+                ::reqwest::header::HeaderName::from_static("api-version"),
+                ::reqwest::header::HeaderValue::from_static(super::Client::api_version()),
+            );
+            #[allow(unused_mut)]
+            let mut request = client
+                .client
+                .get(url)
+                .header(
+                    ::reqwest::header::ACCEPT,
+                    ::reqwest::header::HeaderValue::from_static("application/json"),
+                )
+                .headers(header_map)
+                .build()?;
+            let info = OperationInfo {
+                operation_id: "get_upstream_limits",
+            };
+            client.pre::<()>(&mut request, &info).await?;
+            let result = client.exec(request, &info).await;
+            client.post::<()>(&result, &info).await?;
+            let response = result?;
+            match response.status().as_u16() {
+                200u16 => crate::raw::parse_response(response).await,
+                404u16 => Err(Error::from_response(response).await),
+                _ => Err(Error::from_response(response).await),
+            }
+        }
+    }
+    #[doc = "Builder for [`ClientRepositoriesExt::set_upstream_limits`]\n\n[`ClientRepositoriesExt::set_upstream_limits`]: super::ClientRepositoriesExt::set_upstream_limits"]
+    #[derive(Debug, Clone)]
+    pub struct SetUpstreamLimits<'a> {
+        client: &'a super::Client,
+        key: Result<::std::string::String, String>,
+        body: Result<types::builder::SetUpstreamLimitsRequest, String>,
+    }
+    impl<'a> SetUpstreamLimits<'a> {
+        pub fn new(client: &'a super::Client) -> Self {
+            Self {
+                client: client,
+                key: Err("key was not initialized".to_string()),
+                body: Ok(::std::default::Default::default()),
+            }
+        }
+        pub fn key<V>(mut self, value: V) -> Self
+        where
+            V: std::convert::TryInto<::std::string::String>,
+        {
+            self.key = value.try_into().map_err(|_| {
+                "conversion to `:: std :: string :: String` for key failed".to_string()
+            });
+            self
+        }
+        pub fn body<V>(mut self, value: V) -> Self
+        where
+            V: std::convert::TryInto<types::SetUpstreamLimitsRequest>,
+            <V as std::convert::TryInto<types::SetUpstreamLimitsRequest>>::Error: std::fmt::Display,
+        {
+            self.body = value.try_into().map(From::from).map_err(|s| {
+                format!(
+                    "conversion to `SetUpstreamLimitsRequest` for body failed: {}",
+                    s
+                )
+            });
+            self
+        }
+        pub fn body_map<F>(mut self, f: F) -> Self
+        where
+            F: std::ops::FnOnce(
+                    types::builder::SetUpstreamLimitsRequest,
+                ) -> types::builder::SetUpstreamLimitsRequest,
+        {
+            self.body = self.body.map(f);
+            self
+        }
+        #[doc = "Sends a `PUT` request to `/api/v1/repositories/{key}/upstream-limits`"]
+        pub async fn send(self) -> Result<ResponseValue<types::UpstreamLimitsResponse>, Error> {
+            let Self { client, key, body } = self;
+            let key = key.map_err(Error::InvalidRequest)?;
+            let body = body
+                .and_then(|v| {
+                    types::SetUpstreamLimitsRequest::try_from(v).map_err(|e| e.to_string())
+                })
+                .map_err(Error::InvalidRequest)?;
+            let url = format!(
+                "{}/api/v1/repositories/{}/upstream-limits",
+                client.baseurl,
+                encode_path(&key.to_string()),
+            );
+            let mut header_map = ::reqwest::header::HeaderMap::with_capacity(1usize);
+            header_map.append(
+                ::reqwest::header::HeaderName::from_static("api-version"),
+                ::reqwest::header::HeaderValue::from_static(super::Client::api_version()),
+            );
+            #[allow(unused_mut)]
+            let mut request = client
+                .client
+                .put(url)
+                .header(
+                    ::reqwest::header::ACCEPT,
+                    ::reqwest::header::HeaderValue::from_static("application/json"),
+                )
+                .json(&body)
+                .headers(header_map)
+                .build()?;
+            let info = OperationInfo {
+                operation_id: "set_upstream_limits",
+            };
+            client.pre::<()>(&mut request, &info).await?;
+            let result = client.exec(request, &info).await;
+            client.post::<()>(&result, &info).await?;
+            let response = result?;
+            match response.status().as_u16() {
+                200u16 => crate::raw::parse_response(response).await,
+                400u16 => Err(Error::from_response(response).await),
+                401u16 => Err(Error::from_response(response).await),
+                404u16 => Err(Error::from_response(response).await),
+                _ => Err(Error::from_response(response).await),
+            }
+        }
+    }
     #[doc = "Builder for [`ClientRepositoriesExt::get_upstream_mode`]\n\n[`ClientRepositoriesExt::get_upstream_mode`]: super::ClientRepositoriesExt::get_upstream_mode"]
     #[derive(Debug, Clone)]
     pub struct GetUpstreamMode<'a> {
@@ -163177,6 +167308,7 @@ pub mod builder {
             let response = result?;
             match response.status().as_u16() {
                 200u16 => crate::raw::parse_response(response).await,
+                404u16 => Err(Error::from_response(response).await),
                 _ => Err(Error::from_response(response).await),
             }
         }
@@ -169315,6 +173447,8 @@ pub mod builder {
             let response = result?;
             match response.status().as_u16() {
                 200u16 => crate::raw::parse_response(response).await,
+                400u16 => Err(Error::from_response(response).await),
+                401u16 => Err(Error::from_response(response).await),
                 403u16 => Err(Error::from_response(response).await),
                 _ => Err(Error::from_response(response).await),
             }
@@ -170138,6 +174272,8 @@ pub mod builder {
             let response = result?;
             match response.status().as_u16() {
                 200u16 => crate::raw::parse_response(response).await,
+                400u16 => Err(Error::from_response(response).await),
+                401u16 => Err(Error::from_response(response).await),
                 403u16 => Err(Error::from_response(response).await),
                 _ => Err(Error::from_response(response).await),
             }
@@ -171364,6 +175500,7 @@ pub mod prelude {
     pub use super::ClientBannersExt;
     pub use super::ClientBuildsExt;
     pub use super::ClientBundlesExt;
+    pub use super::ClientCondaExt;
     pub use super::ClientCurationExt;
     pub use super::ClientEmailSubscriptionsExt;
     pub use super::ClientEnvironmentsExt;
