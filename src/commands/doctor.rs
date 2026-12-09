@@ -818,6 +818,28 @@ mod tests {
     }
 
     #[test]
+    fn server_support_on_1_13_allows_1_13_and_1_12() {
+        for server in ["1.13.0", "1.13.5", "v1.13.0", "1.12.0", "1.12.3", "1.12.5"] {
+            assert_eq!(
+                server_support(server, "1.13.0"),
+                ServerSupport::Supported,
+                "{server}"
+            );
+        }
+        assert_eq!(server_support("1.11.14", "1.13.0"), ServerSupport::TooOld);
+        assert_eq!(server_support("1.14.0", "1.13.0"), ServerSupport::TooNew);
+    }
+
+    #[test]
+    fn server_support_against_the_pin() {
+        // A server on the pinned version passes the check `ak doctor` runs.
+        assert_eq!(
+            server_support(AK_API_VERSION, AK_API_VERSION),
+            ServerSupport::Supported
+        );
+    }
+
+    #[test]
     fn server_support_flags_old_servers() {
         assert_eq!(server_support("1.10.2", "1.12.1"), ServerSupport::TooOld);
         assert_eq!(server_support("v1.10.2", "1.12.1"), ServerSupport::TooOld);

@@ -222,8 +222,9 @@ pub fn emit_mutation_raw<T: Serialize>(
 /// A server minor, `(major, minor)`: the one a guard below needs.
 ///
 /// `ak` supports the server minor it's generated from and the one before it, so a
-/// guard is for what the newer minor brought: `(1, 12)` refuses a 1.12-only flag or
-/// route on a 1.11 server. Nothing older than the previous minor needs a guard.
+/// guard is for what the newer minor brought: on 1.13 (supporting servers 1.13 and
+/// 1.12), `(1, 13)` refuses a 1.13-only flag or route on a 1.12 server. Nothing
+/// older than the previous minor needs a guard.
 pub type Minor = (u64, u64);
 
 /// The version of the instance's server, if it's known to be older than `minor`. An

@@ -84,7 +84,7 @@ tarballs — substitute the file name.
 
 The first two numbers of the `ak` version tell you the server version it's built for. The last number is the CLI's own and doesn't match the server's patch number, so `ak` 1.12.0 is built from API 1.12.1. New commands may ship in CLI patch releases (1.12.x).
 
-A 1.12.x CLI supports servers on 1.11 and 1.12. Each `ak` minor supports the server minor it's built for and the one before. Other versions aren't tested, and `ak doctor` warns about them.
+A 1.13.x CLI supports servers on 1.13 and 1.12. Each `ak` minor supports the server minor it's built for and the one before. Other versions aren't tested, and `ak doctor` warns about them.
 
 ## Quick Start
 
