@@ -278,7 +278,8 @@ fn preflight(method: &str, path: &str) -> Option<(u16, Value)> {
             200,
             json!({"storage_backend": "x", "storage_path": "x", "max_upload_size_bytes": 1,
                    "retention_days": 1, "audit_retention_days": 1, "backup_retention_count": 1,
-                   "edge_stale_threshold_minutes": 1}),
+                   "edge_stale_threshold_minutes": 1, "build_retention_days": 1,
+                   "build_retention_keep_last": 1}),
         ),
         (
             "DELETE",
@@ -563,9 +564,11 @@ fn candidates(rig: &Rig, arg: &Arg) -> Vec<String> {
     // `admin settings update` refuses a body that changes nothing. The second body
     // differs in every field it can change.
     let first_settings = "{\"retention_days\":1,\"audit_retention_days\":1,\
-        \"backup_retention_count\":1,\"edge_stale_threshold_minutes\":1}";
+        \"backup_retention_count\":1,\"edge_stale_threshold_minutes\":1,\
+        \"build_retention_days\":1,\"build_retention_keep_last\":1}";
     let second_settings = "{\"retention_days\":2,\"audit_retention_days\":2,\
-        \"backup_retention_count\":2,\"edge_stale_threshold_minutes\":2}";
+        \"backup_retention_count\":2,\"edge_stale_threshold_minutes\":2,\
+        \"build_retention_days\":2,\"build_retention_keep_last\":2}";
     if name == "json" {
         out.push(first_settings.to_string());
         out.push(second_settings.to_string());

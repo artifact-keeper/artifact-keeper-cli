@@ -407,18 +407,6 @@ pub static FIELD_OPT_OUTS: &[FieldOptOut] = &[
         field: "repo_selector",
         reason: TOKEN_REPO_SELECTOR,
     },
-    FieldOptOut {
-        method: "POST",
-        path: "/api/v1/admin/settings",
-        field: "build_retention_days",
-        reason: SETTINGS_BUILD_RETENTION,
-    },
-    FieldOptOut {
-        method: "POST",
-        path: "/api/v1/admin/settings",
-        field: "build_retention_keep_last",
-        reason: SETTINGS_BUILD_RETENTION,
-    },
 ];
 
 const REPO_FLAGS_1_13: &str = "New in 1.13, and `repo create` and `repo update` leave it out. \
@@ -427,9 +415,6 @@ const REPO_FLAGS_1_13: &str = "New in 1.13, and `repo create` and `repo update` 
 const TOKEN_REPO_SELECTOR: &str = "New in 1.13: limits a user token to some repositories, \
                                    and `tokens create` leaves it out. follow-up: user-token \
                                    repo_selector, artifact-keeper-cli 1.13.x";
-const SETTINGS_BUILD_RETENTION: &str = "New in 1.13, and `admin settings update` doesn't \
-                                        accept it yet. follow-up: settings build-retention \
-                                        keys, artifact-keeper-cli 1.13.x";
 
 const CURATION_AFTER_CREATE: &str = "The server refuses anything but the default on create \
                                      (#5324). `repo create --curation-enabled`, \
@@ -2923,6 +2908,8 @@ pub static COMMANDS: &[Op] = &[
         &[
             "audit_retention_days",
             "backup_retention_count",
+            "build_retention_days",
+            "build_retention_keep_last",
             "edge_stale_threshold_minutes",
             "retention_days",
         ],
