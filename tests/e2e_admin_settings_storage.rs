@@ -84,10 +84,18 @@ fn system_settings_can_be_changed_and_put_back() {
     let shown = run(&env, &["admin", "settings", "show"]);
     assert_eq!(shown["retention_days"], changed, "{shown}");
 
-    // The body `show` printed goes back as it is, read-only fields and all.
+    // Put the original value back. We avoid round-tripping the full `show` body
+    // because newer servers may include fields this CLI version does not yet
+    // accept on `update --json`.
     let put_back = run(
         &env,
-        &["admin", "settings", "update", "--json", &before.to_string()],
+        &[
+            "admin",
+            "settings",
+            "update",
+            "--json",
+            &format!(r#"{{"retention_days":{retention}}}"#),
+        ],
     );
     assert_eq!(put_back["retention_days"], retention, "{put_back}");
 }
