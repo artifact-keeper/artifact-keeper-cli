@@ -1503,9 +1503,9 @@ fn after_create(
 }
 
 /// Turn the create response into the repository body, accepting both the
-/// pinned SDK's `200` and the `201` that 1.14.0 starts returning. The generated
-/// operation reports `201` as an unexpected status, but it keeps the body on
-/// the error, so a successful create is still usable.
+/// pinned SDK's `200` and a future `201` (artifact-keeper/artifact-keeper#5744).
+/// The generated operation reports `201` as an unexpected status, but it keeps the
+/// body on the error, so a successful create is still usable.
 fn created_repository(
     result: std::result::Result<
         artifact_keeper_sdk::ResponseValue<artifact_keeper_sdk::types::RepositoryResponse>,
