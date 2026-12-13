@@ -13446,7 +13446,7 @@ pub mod types {
     #[doc = "      \"description\": \"Source artifact metadata properties for peer replication.\""]
     #[doc = "    },"]
     #[doc = "    \"artifact_name\": {"]
-    #[doc = "      \"description\": \"Artifact name to persist when the upload completes.\\n\\nOptional for regular client uploads. Peer replication sets this from\\nthe source artifact row so chunked replication preserves metadata.\","]
+    #[doc = "      \"description\": \"Artifact name to persist when the upload completes.\\n\\nIn a generic repository this defaults to the name in\\n`<name>/<version>/<file...>`, or the filename for shorter paths.\","]
     #[doc = "      \"type\": ["]
     #[doc = "        \"string\","]
     #[doc = "        \"null\""]
@@ -13457,7 +13457,7 @@ pub mod types {
     #[doc = "      \"type\": \"string\""]
     #[doc = "    },"]
     #[doc = "    \"artifact_version\": {"]
-    #[doc = "      \"description\": \"Artifact version to persist when the upload completes.\\n\\nOptional for regular client uploads. Peer replication sets this from\\nthe source artifact row so chunked replication preserves metadata.\","]
+    #[doc = "      \"description\": \"Artifact version to persist when the upload completes.\\n\\nIn a generic repository this defaults to the version in\\n`<name>/<version>/<file...>`. Trusted replication preserves source coordinates.\","]
     #[doc = "      \"type\": ["]
     #[doc = "        \"string\","]
     #[doc = "        \"null\""]
@@ -13528,12 +13528,12 @@ pub mod types {
         #[doc = "Source artifact metadata properties for peer replication."]
         #[serde(default, skip_serializing_if = "::std::option::Option::is_none")]
         pub artifact_metadata_properties: ::std::option::Option<::serde_json::Value>,
-        #[doc = "Artifact name to persist when the upload completes.\n\nOptional for regular client uploads. Peer replication sets this from\nthe source artifact row so chunked replication preserves metadata."]
+        #[doc = "Artifact name to persist when the upload completes.\n\nIn a generic repository this defaults to the name in\n`<name>/<version>/<file...>`, or the filename for shorter paths."]
         #[serde(default, skip_serializing_if = "::std::option::Option::is_none")]
         pub artifact_name: ::std::option::Option<::std::string::String>,
         #[doc = "Path within the repository (e.g. \"images/vm.ova\")"]
         pub artifact_path: ::std::string::String,
-        #[doc = "Artifact version to persist when the upload completes.\n\nOptional for regular client uploads. Peer replication sets this from\nthe source artifact row so chunked replication preserves metadata."]
+        #[doc = "Artifact version to persist when the upload completes.\n\nIn a generic repository this defaults to the version in\n`<name>/<version>/<file...>`. Trusted replication preserves source coordinates."]
         #[serde(default, skip_serializing_if = "::std::option::Option::is_none")]
         pub artifact_version: ::std::option::Option<::std::string::String>,
         #[doc = "Expected SHA256 checksum of the complete file"]
@@ -127841,7 +127841,7 @@ pub mod types {
     }
 }
 #[derive(Clone, Debug)]
-#[doc = "Client for Artifact Keeper API\n\nEnterprise artifact registry supporting 45+ package formats.\n\n## Authentication\n\nThe JSON management API under `/api/v1/*` accepts **API tokens only as `Authorization: Bearer <token>`**. This is the canonical scheme for programmatic access; JWTs issued by the login flow also use `Bearer`. HTTP Basic credentials on `/api/v1/*` are validated *only* as a real `username:password` login — the password half is **not** retried as an API token. A request to `/api/v1/*` that sends an API token in the password field of Basic auth therefore returns `401 AUTH_ERROR`; switch to `Authorization: Bearer <token>`.\n\nFormat (package-manager) endpoints such as `/v2/*` (OCI), `/incus/*`, `/debian/*`, and the language registries are intentionally more permissive for client compatibility: in addition to Bearer, they accept HTTP **Basic** auth with the API token supplied in the *password* field (any username), matching the `pip` netrc / Artifactory-style `token:<api_token>` convention used by package managers that cannot send a Bearer header. The one `/api/v1` route that shares this contract is the repository download route, `GET /api/v1/repositories/{key}/download/{path}`: it serves the same bytes as the format endpoints, so it accepts the API token as the Basic password and answers an anonymous request on a non-public repository with `401` and a `WWW-Authenticate` challenge, like they do. Every other `/api/v1/*` route refuses the Basic-with-token fallback.\n\nVersion: 1.13.0"]
+#[doc = "Client for Artifact Keeper API\n\nEnterprise artifact registry supporting 45+ package formats.\n\n## Authentication\n\nThe JSON management API under `/api/v1/*` accepts **API tokens only as `Authorization: Bearer <token>`**. This is the canonical scheme for programmatic access; JWTs issued by the login flow also use `Bearer`. HTTP Basic credentials on `/api/v1/*` are validated *only* as a real `username:password` login — the password half is **not** retried as an API token. A request to `/api/v1/*` that sends an API token in the password field of Basic auth therefore returns `401 AUTH_ERROR`; switch to `Authorization: Bearer <token>`.\n\nFormat (package-manager) endpoints such as `/v2/*` (OCI), `/incus/*`, `/debian/*`, and the language registries are intentionally more permissive for client compatibility: in addition to Bearer, they accept HTTP **Basic** auth with the API token supplied in the *password* field (any username), matching the `pip` netrc / Artifactory-style `token:<api_token>` convention used by package managers that cannot send a Bearer header. The one `/api/v1` route that shares this contract is the repository download route, `GET /api/v1/repositories/{key}/download/{path}`: it serves the same bytes as the format endpoints, so it accepts the API token as the Basic password and answers an anonymous request on a non-public repository with `401` and a `WWW-Authenticate` challenge, like they do. Every other `/api/v1/*` route refuses the Basic-with-token fallback.\n\nVersion: 1.13.1"]
 pub struct Client {
     pub(crate) baseurl: String,
     pub(crate) client: reqwest::Client,
@@ -127879,7 +127879,7 @@ impl Client {
 }
 impl ClientInfo<()> for Client {
     fn api_version() -> &'static str {
-        "1.13.0"
+        "1.13.1"
     }
     fn baseurl(&self) -> &str {
         self.baseurl.as_str()
@@ -128037,7 +128037,7 @@ pub trait ClientAdminExt {
     fn list_downloads_by_user(&self) -> builder::ListDownloadsByUser<'_>;
     #[doc = "Status of the npm upstream change-feed consumer (#2249): effective\nconfiguration, persisted cursor, leadership and the last feed error\n\nRead-only; the feed is configured through `NPM_UPSTREAM_FEED_ENABLED` /\n`NPM_UPSTREAM_FEED_URL`. `consumer_running`, `is_leader` and `last_error`\ndescribe only the replica that answered, which `replica_id` names; behind a\nload balancer successive calls may hit different replicas.\n`cluster_leader_active`, `cursor` and `last_poll_at` are cluster-wide.\n\nSends a `GET` request to `/api/v1/admin/npm/upstream-feed/status`\n\n```ignore\nlet response = client.get_npm_upstream_feed_status()\n    .send()\n    .await;\n```"]
     fn get_npm_upstream_feed_status(&self) -> builder::GetNpmUpstreamFeedStatus<'_>;
-    #[doc = "Backfill the package catalog from existing artifacts (#3659)\n\nThe native format handlers only started writing `packages` /\n`package_versions` when their catalog registration landed, so anything\npublished before that upgrade is invisible on the Packages page until it is\nre-published. This replays those publishes through the very same upsert the\nhandlers call, so it is idempotent and safe to run repeatedly.\n\nDeliberately synchronous and simple: it walks live artifact rows in pages\nand upserts as it goes. Requires admin privileges. An optional\n`repository_key` scopes the walk to one repository.\n\nSends a `POST` request to `/api/v1/admin/packages/backfill`\n\nArguments:\n- `repository_key`: Restrict the walk to one repository. Omit to walk every hosted\nrepository in a catalog-eligible format.\n```ignore\nlet response = client.backfill_packages()\n    .repository_key(repository_key)\n    .send()\n    .await;\n```"]
+    #[doc = "Backfill the package catalog from existing artifacts (#3659)\n\nThe native format handlers only started writing `packages` /\n`package_versions` when their catalog registration landed, so anything\npublished before that upgrade is invisible on the Packages page until it is\nre-published. This replays those publishes through the very same upsert the\nhandlers call, so it is idempotent and safe to run repeatedly.\n\nDeliberately synchronous and simple: it walks live artifact rows in pages\nand upserts as it goes. Requires admin privileges. An optional\n`repository_key` scopes the walk to one repository. Naming a hosted generic\nrepository repairs artifact and catalog coordinates for confirmed legacy\nchunked uploads; an unscoped walk skips generic repositories.\n\nSends a `POST` request to `/api/v1/admin/packages/backfill`\n\nArguments:\n- `repository_key`: Restrict the walk to one repository. Omit to walk every hosted\nrepository in a catalog-eligible format.\n```ignore\nlet response = client.backfill_packages()\n    .repository_key(repository_key)\n    .send()\n    .await;\n```"]
     fn backfill_packages(&self) -> builder::BackfillPackages<'_>;
     #[doc = "Inspect the stored proxy scan verdict(s) for a content digest (#3244)\n\nThe verdict store is content-addressed and GLOBAL across repositories and\ntenants (the same bytes are the same CVEs), which is why this surface is\ninstance-admin only: no repo-scoped principal should read — let alone\nclear — a lever that spans every repo.\n\nSends a `GET` request to `/api/v1/admin/proxy-scan-verdicts/{digest}`\n\nArguments:\n- `digest`: Content digest: `sha256:<64 hex>` or bare 64-hex\n```ignore\nlet response = client.get_proxy_scan_verdicts()\n    .digest(digest)\n    .send()\n    .await;\n```"]
     fn get_proxy_scan_verdicts(&self) -> builder::GetProxyScanVerdicts<'_>;
