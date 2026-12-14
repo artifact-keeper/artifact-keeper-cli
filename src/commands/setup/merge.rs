@@ -101,13 +101,15 @@ pub(super) fn cargo_credentials(existing: &str, token: &str) -> Result<String, S
     Ok(doc.to_string())
 }
 
-/// The name our index goes by in uv's config.
 const UV_INDEX: &str = "artifact-keeper";
 
-/// `uv.toml`: our `[[index]]`, as the default. uv uses the first entry with
-/// `default = true` and ignores the rest, so ours goes before any other. The
-/// other keeps its `default`: without it, uv would search it before ours rather
-/// than not at all. `shadowed` says whether there was one.
+#[derive(Debug)]
+pub(super) struct UvMerged {
+    pub text: String,
+    pub shadowed: bool,
+}
+
+/// uv uses only the first default. Keep other defaults marked, or they'd take priority over ours.
 pub(super) fn uv_toml(existing: &str, url: &str) -> Result<UvMerged, String> {
     let mut doc = parse_toml(existing)?;
     let indexes = doc
@@ -116,13 +118,14 @@ pub(super) fn uv_toml(existing: &str, url: &str) -> Result<UvMerged, String> {
         .as_array_of_tables_mut()
         .ok_or_else(|| "`index` in it isn't a list of [[index]] tables".to_string())?;
 
-    let is_default = |t: &Table| t.get("default").and_then(Item::as_bool) == Some(true);
     let ours = indexes
         .iter()
         .position(|t| t.get("name").and_then(Item::as_str) == Some(UV_INDEX));
-    let first_default = indexes.iter().position(is_default);
+    let first_default = indexes
+        .iter()
+        .position(|t| t.get("default").and_then(Item::as_bool) == Some(true));
     let shadowed = first_default.is_some_and(|at| Some(at) != ours);
-
+    let mut at = ours.unwrap_or(indexes.len());
     let mut table = match ours {
         Some(at) => indexes.remove(at),
         None => {
@@ -134,26 +137,15 @@ pub(super) fn uv_toml(existing: &str, url: &str) -> Result<UvMerged, String> {
     table.insert("url", value(url));
     table.insert("default", value(true));
 
-    // Before the other default, or else where it was, or else last.
-    let before = match (first_default, ours) {
-        (Some(other), Some(ours)) if other < ours => Some(other),
-        (Some(other), None) => Some(other),
-        _ => None,
-    };
-    match (before, ours) {
-        (Some(at), _) => {
-            // Tables print in the order of their place in the file, so it takes the
-            // place of the one it goes before.
-            table.set_position(indexes.get(at).and_then(Table::position));
-            default_spacing(&mut table, true);
-            if let Some(other) = indexes.get_mut(at) {
-                default_spacing(other, false);
-            }
-            indexes.insert(at, table);
-        }
-        (None, Some(at)) => indexes.insert(at, table),
-        (None, None) => indexes.push(table),
+    if let Some(before) = first_default.filter(|&i| i < at) {
+        let other = indexes.get_mut(before).expect("default precedes our index");
+        // toml_edit also orders tables by their original document position.
+        table.set_position(other.position());
+        default_spacing(&mut table, true);
+        default_spacing(other, false);
+        at = before;
     }
+    indexes.insert(at, table);
 
     Ok(UvMerged {
         text: doc.to_string(),
@@ -161,9 +153,7 @@ pub(super) fn uv_toml(existing: &str, url: &str) -> Result<UvMerged, String> {
     })
 }
 
-/// Give a table that changes places the spacing it would have there: a blank
-/// line before its header unless it's first. A comment before it stays, and if
-/// it isn't first, it gets a blank line before it too.
+/// Use normal table spacing after a move, without dropping attached comments.
 fn default_spacing(table: &mut Table, first: bool) {
     let decor = table.decor_mut();
     let Some(prefix) = decor.prefix().and_then(|prefix| prefix.as_str()) else {
@@ -178,13 +168,6 @@ fn default_spacing(table: &mut Table, first: bool) {
     } else if !first && !prefix.starts_with(['\n', '\r']) {
         decor.set_prefix(format!("\n{prefix}"));
     }
-}
-
-/// New text for `uv.toml`, and whether another default index is now behind ours.
-#[derive(Debug)]
-pub(super) struct UvMerged {
-    pub text: String,
-    pub shadowed: bool,
 }
 
 /// A file of lines, each with its own line ending as it was found.
@@ -727,48 +710,42 @@ mod tests {
 
     const UV_URL: &str = "https://ak.test/pypi/r/simple/";
 
-    /// `(name, default)` of each `[[index]]`, in the order uv reads them.
-    fn uv_indexes(text: &str) -> Vec<(String, bool)> {
-        parsed(text)["index"]
-            .as_array()
-            .unwrap()
-            .iter()
-            .map(|index| {
-                (
-                    index["name"].as_str().unwrap().to_string(),
-                    index.get("default").and_then(toml::Value::as_bool) == Some(true),
-                )
-            })
-            .collect()
-    }
-
     #[test]
-    fn uv_from_nothing() {
-        let merged = uv_toml("", UV_URL).unwrap();
-        assert_eq!(
-            merged.text,
-            format!("[[index]]\nname = \"artifact-keeper\"\nurl = \"{UV_URL}\"\ndefault = true\n")
-        );
-        assert!(!merged.shadowed);
-    }
+    fn uv_keeps_other_settings_and_puts_its_index_before_other_defaults() {
+        let ours =
+            format!("[[index]]\nname = \"artifact-keeper\"\nurl = \"{UV_URL}\"\ndefault = true\n");
+        let extra = "[[index]]\nname = \"extra\"\nurl = \"https://extra.test/\" # theirs\n";
+        let corp = "[[index]]\nname = \"corp\"\nurl = \"https://corp.test/\"\ndefault = true\n";
+        let commented = format!("# mine\n{corp}");
+        let settings = "native-tls = true\n\n[pip]\nno-build = true\n";
 
-    #[test]
-    fn uv_keeps_everything_else() {
-        let existing = "# mine\nnative-tls = true\n\n[[index]]\nname = \"corp\"\n\
-                        url = \"https://corp.test/simple/\" # theirs\n\n[pip]\nno-build = true\n";
-        let merged = uv_toml(existing, UV_URL).unwrap();
-        for kept in [
-            "# mine\nnative-tls = true\n",
-            "url = \"https://corp.test/simple/\" # theirs\n",
-            "[pip]\nno-build = true\n",
+        for (existing, expected, shadowed) in [
+            (String::new(), ours.clone(), false),
+            (
+                format!("{settings}\n{extra}"),
+                format!("{settings}\n{extra}\n{ours}"),
+                false,
+            ),
+            (commented.clone(), format!("{ours}\n{commented}"), true),
+            (
+                format!("{extra}\n{corp}"),
+                format!("{extra}\n{ours}\n{corp}"),
+                true,
+            ),
+            (format!("{corp}\n{ours}"), format!("{ours}\n{corp}"), true),
+            (
+                format!("{}\n{corp}", ours.replace("default = true\n", "")),
+                format!("{ours}\n{corp}"),
+                true,
+            ),
         ] {
-            assert!(merged.text.contains(kept), "{kept}: {}", merged.text);
+            let merged = uv_toml(&existing, UV_URL).unwrap();
+            assert_eq!(merged.text, expected);
+            assert_eq!(merged.shadowed, shadowed);
+            let again = uv_toml(&merged.text, UV_URL).unwrap();
+            assert_eq!(again.text, expected);
+            assert!(!again.shadowed);
         }
-        assert_eq!(
-            uv_indexes(&merged.text),
-            [("corp".into(), false), ("artifact-keeper".into(), true)]
-        );
-        assert!(!merged.shadowed);
     }
 
     #[test]
@@ -782,58 +759,6 @@ mod tests {
             existing
                 .replace("https://old.test/", UV_URL)
                 .replace("\"always\"\n\n", "\"always\"\ndefault = true\n\n")
-        );
-        let again = uv_toml(&text, UV_URL).unwrap();
-        assert_eq!(again.text, text, "a second run changed the file");
-        assert!(!again.shadowed);
-    }
-
-    #[test]
-    fn uv_goes_before_another_default_and_says_so() {
-        // uv uses only the first default, so ours has to come before theirs.
-        let existing = "[[index]]\nname = \"extra\"\nurl = \"https://extra.test/\"\n\n\
-                        # corp's\n[[index]]\nname = \"corp\"\nurl = \"https://corp.test/\"\n\
-                        default = true\n";
-        let merged = uv_toml(existing, UV_URL).unwrap();
-        assert!(merged.shadowed);
-        assert_eq!(
-            uv_indexes(&merged.text),
-            [
-                ("extra".into(), false),
-                ("artifact-keeper".into(), true),
-                ("corp".into(), true),
-            ]
-        );
-        assert!(
-            merged.text.contains("# corp's\n[[index]]\nname = \"corp\""),
-            "{}",
-            merged.text
-        );
-
-        // Ours after theirs, as by an edit since: it moves up.
-        let swapped = "[[index]]\nname = \"corp\"\nurl = \"https://corp.test/\"\ndefault = true\n\n\
-                       [[index]]\nname = \"artifact-keeper\"\nurl = \"https://old.test/\"\n\
-                       default = true\n";
-        let merged = uv_toml(swapped, UV_URL).unwrap();
-        assert!(merged.shadowed);
-        assert_eq!(
-            merged.text,
-            format!(
-                "[[index]]\nname = \"artifact-keeper\"\nurl = \"{UV_URL}\"\ndefault = true\n\n\
-                 [[index]]\nname = \"corp\"\nurl = \"https://corp.test/\"\ndefault = true\n"
-            )
-        );
-        assert!(!uv_toml(&merged.text, UV_URL).unwrap().shadowed);
-
-        // A comment at the top of the file is read as theirs, and stays with it.
-        let commented = "# mine\n[[index]]\nname = \"corp\"\nurl = \"https://corp.test/\"\n\
-                         default = true\n";
-        assert_eq!(
-            uv_toml(commented, UV_URL).unwrap().text,
-            format!(
-                "[[index]]\nname = \"artifact-keeper\"\nurl = \"{UV_URL}\"\ndefault = true\n\n\
-                 # mine\n[[index]]\nname = \"corp\"\nurl = \"https://corp.test/\"\ndefault = true\n"
-            )
         );
     }
 

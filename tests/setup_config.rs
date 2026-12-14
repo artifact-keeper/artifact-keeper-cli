@@ -55,14 +55,12 @@ impl Sandbox {
     }
 
     fn run(&self, token: &str, args: &[&str]) -> Output {
-        self.run_with(&[], token, args)
+        self.command(token).args(args).output().expect("run ak")
     }
 
-    fn run_with(&self, env: &[(&str, PathBuf)], token: &str, args: &[&str]) -> Output {
-        Command::cargo_bin("ak")
-            .expect("ak binary")
-            .env_clear()
-            .envs(env.iter().cloned())
+    fn command(&self, token: &str) -> Command {
+        let mut cmd = Command::cargo_bin("ak").expect("ak binary");
+        cmd.env_clear()
             .env("PATH", self.path("bin"))
             .env("HOME", self.path("home"))
             .env("XDG_CONFIG_HOME", self.path("home/.config"))
@@ -71,10 +69,8 @@ impl Sandbox {
             .env("AK_TOKEN", token)
             .env("AK_CREDENTIAL_STORE", "file")
             .current_dir(self.path("home"))
-            .args(["--no-input", "setup"])
-            .args(args)
-            .output()
-            .expect("run ak")
+            .args(["--no-input", "setup"]);
+        cmd
     }
 
     async fn mint_ok(&self) {
@@ -121,13 +117,9 @@ async fn config_files_point_at_the_servers_real_routes() {
     ));
     assert!(pip.contains("trusted-host = ak.test:8080\n"));
 
-    // uv sends .netrc credentials over plain HTTP, and matches the entry on the
-    // host alone: with the port it isn't used.
-    let uv = sandbox.read("home/.config/uv/uv.toml");
-    assert!(uv.contains("url = \"http://ak.test:8080/pypi/r/simple/\"\ndefault = true\n"));
-    assert!(
-        !uv.contains("api-token-not-a-jwt"),
-        "the token is in uv.toml"
+    assert_eq!(
+        sandbox.read("home/.config/uv/uv.toml"),
+        "[[index]]\nname = \"artifact-keeper\"\nurl = \"http://ak.test:8080/pypi/r/simple/\"\ndefault = true\n"
     );
     assert_eq!(
         sandbox.read("home/.netrc"),
@@ -558,14 +550,11 @@ async fn uv_keeps_other_indexes_and_netrc_entries() {
         );
     }
 
-    let uv = sandbox.read("home/.config/uv/uv.toml");
-    let ours = uv
-        .find("name = \"artifact-keeper\"")
-        .expect("no index of ours");
-    let theirs = uv.find("name = \"corp\"").expect("their index is gone");
-    assert!(ours < theirs, "uv uses the first default: {uv}");
-    assert!(uv.contains("\n# mine\n[[index]]\nname = \"corp\""), "{uv}");
-    assert!(uv.contains("[pip]\nno-build = true\n"), "{uv}");
+    let ours = "[[index]]\nname = \"artifact-keeper\"\nurl = \"https://ak.test/pypi/r/simple/\"\ndefault = true\n";
+    assert_eq!(
+        sandbox.read("home/.config/uv/uv.toml"),
+        format!("{ours}\n{config}")
+    );
     assert_eq!(
         sandbox.read("home/.netrc"),
         "machine corp.test login u password corp-secret\n\
@@ -598,35 +587,26 @@ async fn uv_leaves_both_files_alone_if_either_cannot_be_merged() {
     }
 }
 
-/// uv reads the file `$NETRC` names, if there is one, rather than `~/.netrc`.
 #[tokio::test]
 async fn uv_writes_the_netrc_that_netrc_names() {
     let sandbox = Sandbox::new(Some("https://ak.test")).await;
-    let named = sandbox.path("elsewhere/netrc");
-    std::fs::create_dir_all(named.parent().unwrap()).unwrap();
-    std::fs::write(&named, "machine corp.test login u password p\n").unwrap();
-
-    let output = sandbox.run_with(
-        &[("NETRC", named.clone())],
-        "lasting-token",
-        &["uv", "--repo", "r"],
-    );
-    assert_eq!(output.status.code(), Some(0), "{}", stderr(&output));
-    assert!(
-        std::fs::read_to_string(&named)
-            .unwrap()
-            .contains("machine ak.test login __token__ password lasting-token\n")
-    );
-    assert!(!sandbox.path("home/.netrc").exists());
-
-    // A name with nothing there: uv reads ~/.netrc, so that's the one to write.
-    let output = sandbox.run_with(
-        &[("NETRC", sandbox.path("missing"))],
-        "lasting-token",
-        &["uv", "--repo", "r"],
-    );
-    assert_eq!(output.status.code(), Some(0), "{}", stderr(&output));
-    assert!(sandbox.path("home/.netrc").exists());
+    std::fs::write(sandbox.path("custom.netrc"), "").unwrap();
+    for (named, written) in [("custom.netrc", "custom.netrc"), ("missing", "home/.netrc")] {
+        sandbox
+            .command("lasting-token")
+            .env("NETRC", sandbox.path(named))
+            .args(["uv", "--repo", "r"])
+            .assert()
+            .success();
+        assert_eq!(
+            sandbox.read(written),
+            "machine ak.test login __token__ password lasting-token\n"
+        );
+        assert_eq!(
+            sandbox.path("home/.netrc").exists(),
+            written == "home/.netrc"
+        );
+    }
     assert!(!sandbox.path("missing").exists());
 }
 

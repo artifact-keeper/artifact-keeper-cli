@@ -441,12 +441,14 @@ pub(crate) fn uv_config_path() -> Option<PathBuf> {
 /// in the home directory, which on Windows can be `_netrc`.
 fn uv_netrc_path() -> Result<PathBuf> {
     let home = home_dir()?;
-    let named = std::env::var_os("NETRC").map(PathBuf::from).map(|path| {
-        path.strip_prefix("~")
-            .map_or_else(|_| path.clone(), |rest| home.join(rest))
-    });
-    if let Some(path) = named.filter(|path| path.is_file()) {
-        return Ok(path);
+    if let Some(path) = std::env::var_os("NETRC").map(PathBuf::from) {
+        let path = path
+            .strip_prefix("~")
+            .map(|rest| home.join(rest))
+            .unwrap_or(path);
+        if path.is_file() {
+            return Ok(path);
+        }
     }
     if cfg!(windows) && !home.join(".netrc").exists() && home.join("_netrc").exists() {
         return Ok(home.join("_netrc"));
@@ -835,8 +837,6 @@ async fn setup_pip(repo: Option<&str>, options: SetupOptions, global: &GlobalArg
     Ok(())
 }
 
-/// uv doesn't read `pip.conf`. It takes the index from `uv.toml` and the token from
-/// `.netrc`, so the config file holds no secret.
 async fn setup_uv(repo: Option<&str>, options: SetupOptions, global: &GlobalArgs) -> Result<()> {
     let ctx = resolve_setup("uv", "pypi", repo, options, global).await?;
     let index_url = format!("{}simple/", ctx.format_url("pypi"));
@@ -856,12 +856,14 @@ async fn setup_uv(repo: Option<&str>, options: SetupOptions, global: &GlobalArgs
         .expect("an empty file can be merged")
         .text;
 
-    // Both are checked before any prompt or token: neither file should change if
-    // the other can't be merged.
+    // Validate both files before prompting or minting a token.
     let config = merge::uv_toml(&existing_config, &index_url)
         .map_err(|reason| refuse_merge(&config_path, reason, &config_preview))?;
-    merge::netrc(&existing_netrc, &host, &netrc_template)
-        .map_err(|reason| refuse_merge(&netrc_path, reason, &netrc_template))?;
+    let netrc = |line: &str| {
+        merge::netrc(&existing_netrc, &host, line)
+            .map_err(|reason| refuse_merge(&netrc_path, reason, &netrc_template))
+    };
+    netrc(&netrc_template)?;
 
     eprintln!("Will write two files:");
     if !confirm_merge(&config_path, &config_preview, global.no_input)? {
@@ -870,18 +872,10 @@ async fn setup_uv(repo: Option<&str>, options: SetupOptions, global: &GlobalArgs
     }
 
     let write_netrc = confirm_merge(&netrc_path, &netrc_template, global.no_input)?;
-    // Before any write, so that no token leaves the existing files as they were.
-    let token = if write_netrc {
-        Some(ctx.token_for_config().await?)
-    } else {
-        None
-    };
-
-    // The token first: a default index uv can't log in to breaks every uv command.
-    if let Some(token) = &token {
-        let netrc = merge::netrc(&existing_netrc, &host, &fill_token(&netrc_template, token))
-            .map_err(|reason| refuse_merge(&netrc_path, reason, &netrc_template))?;
-        write_config_file(&netrc_path, &netrc, ".netrc")?;
+    if write_netrc {
+        let token = ctx.token_for_config().await?;
+        let credentials = netrc(&fill_token(&netrc_template, &token))?;
+        write_config_file(&netrc_path, &credentials, ".netrc")?;
     } else {
         eprintln!("Skipped uv credentials.");
     }
@@ -893,10 +887,9 @@ async fn setup_uv(repo: Option<&str>, options: SetupOptions, global: &GlobalArgs
             config_path.display()
         );
     }
-    if token.is_none() {
-        return Ok(());
+    if write_netrc {
+        eprintln!("uv is now configured to use repository '{}'.", ctx.repo_key);
     }
-    eprintln!("uv is now configured to use repository '{}'.", ctx.repo_key);
     Ok(())
 }
 
