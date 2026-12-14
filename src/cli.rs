@@ -313,7 +313,7 @@ pub enum Command {
 
     /// Configure local package managers to use Artifact Keeper
     #[command(
-        after_help = "Examples:\n  ak setup auto\n  ak setup npm --repo my-npm-repo\n  ak setup pip\n  ak setup docker\n  ak setup maven --repo libs-release"
+        after_help = "Examples:\n  ak setup auto\n  ak setup npm --repo my-npm-repo\n  ak setup pip\n  ak setup uv\n  ak setup docker\n  ak setup maven --repo libs-release"
     )]
     Setup {
         #[command(flatten)]
@@ -334,7 +334,7 @@ pub enum Command {
 
     /// Diagnose configuration and connectivity issues
     #[command(
-        after_help = "Checks each instance, or just the one --instance or AK_INSTANCE names: that it answers, its version and your login. Then what `ak setup` configures: npm, pip, cargo, docker, maven, gradle, go, helm, nuget, yum and apt.\n\nExits 1 if a check fails, and 0 if there are only warnings. --format json puts the checks on stdout."
+        after_help = "Checks each instance, or just the one --instance or AK_INSTANCE names: that it answers, its version and your login. Then what `ak setup` configures: npm, pip, uv, cargo, docker, maven, gradle, go, helm, nuget, yum and apt.\n\nExits 1 if a check fails, and 0 if there are only warnings. --format json puts the checks on stdout."
     )]
     Doctor,
 

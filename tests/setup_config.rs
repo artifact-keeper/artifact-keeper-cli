@@ -55,9 +55,14 @@ impl Sandbox {
     }
 
     fn run(&self, token: &str, args: &[&str]) -> Output {
+        self.run_with(&[], token, args)
+    }
+
+    fn run_with(&self, env: &[(&str, PathBuf)], token: &str, args: &[&str]) -> Output {
         Command::cargo_bin("ak")
             .expect("ak binary")
             .env_clear()
+            .envs(env.iter().cloned())
             .env("PATH", self.path("bin"))
             .env("HOME", self.path("home"))
             .env("XDG_CONFIG_HOME", self.path("home/.config"))
@@ -101,7 +106,7 @@ fn stderr(output: &Output) -> String {
 async fn config_files_point_at_the_servers_real_routes() {
     let sandbox = Sandbox::new(Some("http://ak.test:8080")).await;
     let token = "api-token-not-a-jwt";
-    for sub in ["npm", "pip", "cargo", "maven", "gradle", "nuget"] {
+    for sub in ["npm", "pip", "uv", "cargo", "maven", "gradle", "nuget"] {
         let output = sandbox.run(token, &[sub, "--repo", "r"]);
         assert_eq!(output.status.code(), Some(0), "setup {sub}");
     }
@@ -115,6 +120,19 @@ async fn config_files_point_at_the_servers_real_routes() {
         "index-url = http://__token__:api-token-not-a-jwt@ak.test:8080/pypi/r/simple/\n"
     ));
     assert!(pip.contains("trusted-host = ak.test:8080\n"));
+
+    // uv sends .netrc credentials over plain HTTP, and matches the entry on the
+    // host alone: with the port it isn't used.
+    let uv = sandbox.read("home/.config/uv/uv.toml");
+    assert!(uv.contains("url = \"http://ak.test:8080/pypi/r/simple/\"\ndefault = true\n"));
+    assert!(
+        !uv.contains("api-token-not-a-jwt"),
+        "the token is in uv.toml"
+    );
+    assert_eq!(
+        sandbox.read("home/.netrc"),
+        "machine ak.test login __token__ password api-token-not-a-jwt\n"
+    );
 
     let cargo = sandbox.read("home/.cargo/config.toml");
     assert!(cargo.contains("index = \"sparse+http://ak.test:8080/cargo/r/\""));
@@ -136,10 +154,20 @@ async fn config_files_point_at_the_servers_real_routes() {
 async fn https_instances_stay_https_with_no_insecure_settings() {
     let sandbox = Sandbox::new(Some("https://ak.test:8443")).await;
     let token = "api-token-not-a-jwt";
-    for sub in ["pip", "gradle", "nuget"] {
+    for sub in ["pip", "uv", "gradle", "nuget"] {
         let output = sandbox.run(token, &[sub, "--repo", "r"]);
         assert_eq!(output.status.code(), Some(0), "setup {sub}");
     }
+    assert!(
+        sandbox
+            .read("home/.config/uv/uv.toml")
+            .contains("url = \"https://ak.test:8443/pypi/r/simple/\"")
+    );
+    assert!(
+        sandbox
+            .read("home/.netrc")
+            .starts_with("machine ak.test login")
+    );
     let pip = sandbox.read("home/.config/pip/pip.conf");
     assert!(pip.contains("https://__token__:api-token-not-a-jwt@ak.test:8443/pypi/r/simple/"));
     assert!(!pip.contains("trusted-host"));
@@ -247,6 +275,7 @@ async fn no_file_writer_keeps_the_login_token() {
     for (sub, file) in [
         ("npm", "home/.npmrc"),
         ("pip", "home/.config/pip/pip.conf"),
+        ("uv", "home/.netrc"),
         ("cargo", "home/.cargo/credentials.toml"),
         ("maven", "home/.m2/settings.xml"),
         ("gradle", "home/.gradle/init.d/artifact-keeper.gradle"),
@@ -336,6 +365,8 @@ async fn a_refused_mint_fails_and_writes_nothing() {
     for (tool, file) in [
         ("pip", "home/.config/pip/pip.conf"),
         ("npm", "home/.npmrc"),
+        ("uv", "home/.config/uv/uv.toml"),
+        ("uv", "home/.netrc"),
         ("maven", "home/.m2/settings.xml"),
     ] {
         let output = sandbox.run(&session, &[tool, "--repo", "r"]);
@@ -383,6 +414,12 @@ async fn running_setup_twice_keeps_the_original_in_a_backup() {
             "pip",
             "home/.config/pip/pip.conf",
             "[global]\ntimeout = 3\n",
+        ),
+        ("uv", "home/.config/uv/uv.toml", "native-tls = true\n"),
+        (
+            "uv",
+            "home/.netrc",
+            "machine other.test login u password p\n",
         ),
         ("cargo", "home/.cargo/config.toml", "# config\n"),
         ("cargo", "home/.cargo/credentials.toml", "# credentials\n"),
@@ -498,6 +535,99 @@ async fn cargo_leaves_both_files_alone_if_either_cannot_be_merged() {
     assert_eq!(sandbox.read("home/.cargo/config.toml"), config);
     assert_eq!(sandbox.read("home/.cargo/credentials.toml"), bad);
     assert!(!stderr(&output).contains("secret-in-a-broken-file"));
+}
+
+#[tokio::test]
+async fn uv_keeps_other_indexes_and_netrc_entries() {
+    let sandbox = Sandbox::new(Some("https://ak.test")).await;
+    let config = "# mine\n[[index]]\nname = \"corp\"\nurl = \"https://corp.test/simple/\"\n\
+                  default = true\n\n[pip]\nno-build = true\n";
+    let netrc = "machine corp.test login u password corp-secret\ndefault login anon password x\n";
+    std::fs::create_dir_all(sandbox.path("home/.config/uv")).unwrap();
+    std::fs::write(sandbox.path("home/.config/uv/uv.toml"), config).unwrap();
+    std::fs::write(sandbox.path("home/.netrc"), netrc).unwrap();
+
+    for (token, shadows) in [("lasting-token-one", true), ("lasting-token-two", false)] {
+        let output = sandbox.run(token, &["uv", "--repo", "r"]);
+        assert_eq!(output.status.code(), Some(0), "{}", stderr(&output));
+        assert_eq!(
+            stderr(&output).contains("had another default index"),
+            shadows,
+            "{}",
+            stderr(&output)
+        );
+    }
+
+    let uv = sandbox.read("home/.config/uv/uv.toml");
+    let ours = uv
+        .find("name = \"artifact-keeper\"")
+        .expect("no index of ours");
+    let theirs = uv.find("name = \"corp\"").expect("their index is gone");
+    assert!(ours < theirs, "uv uses the first default: {uv}");
+    assert!(uv.contains("\n# mine\n[[index]]\nname = \"corp\""), "{uv}");
+    assert!(uv.contains("[pip]\nno-build = true\n"), "{uv}");
+    assert_eq!(
+        sandbox.read("home/.netrc"),
+        "machine corp.test login u password corp-secret\n\
+         machine ak.test login __token__ password lasting-token-two\n\
+         default login anon password x\n"
+    );
+}
+
+#[tokio::test]
+async fn uv_leaves_both_files_alone_if_either_cannot_be_merged() {
+    let sandbox = Sandbox::new(None).await;
+    std::fs::create_dir_all(sandbox.path("home/.config/uv")).unwrap();
+    let good_config = "[[index]]\nname = \"corp\"\nurl = \"https://corp.test/\"\n";
+    let good_netrc = "machine corp.test login u password corp-secret\n";
+    for (config, netrc) in [
+        (good_config, "login u password secret-in-a-broken-file\n"),
+        (
+            "index = \"https://u:secret-in-a-broken-file@x.test/\"\n",
+            good_netrc,
+        ),
+    ] {
+        std::fs::write(sandbox.path("home/.config/uv/uv.toml"), config).unwrap();
+        std::fs::write(sandbox.path("home/.netrc"), netrc).unwrap();
+
+        let output = sandbox.run("lasting-token", &["uv", "--repo", "r"]);
+        assert_eq!(output.status.code(), Some(1));
+        assert_eq!(sandbox.read("home/.config/uv/uv.toml"), config);
+        assert_eq!(sandbox.read("home/.netrc"), netrc);
+        assert!(!stderr(&output).contains("secret-in-a-broken-file"));
+    }
+}
+
+/// uv reads the file `$NETRC` names, if there is one, rather than `~/.netrc`.
+#[tokio::test]
+async fn uv_writes_the_netrc_that_netrc_names() {
+    let sandbox = Sandbox::new(Some("https://ak.test")).await;
+    let named = sandbox.path("elsewhere/netrc");
+    std::fs::create_dir_all(named.parent().unwrap()).unwrap();
+    std::fs::write(&named, "machine corp.test login u password p\n").unwrap();
+
+    let output = sandbox.run_with(
+        &[("NETRC", named.clone())],
+        "lasting-token",
+        &["uv", "--repo", "r"],
+    );
+    assert_eq!(output.status.code(), Some(0), "{}", stderr(&output));
+    assert!(
+        std::fs::read_to_string(&named)
+            .unwrap()
+            .contains("machine ak.test login __token__ password lasting-token\n")
+    );
+    assert!(!sandbox.path("home/.netrc").exists());
+
+    // A name with nothing there: uv reads ~/.netrc, so that's the one to write.
+    let output = sandbox.run_with(
+        &[("NETRC", sandbox.path("missing"))],
+        "lasting-token",
+        &["uv", "--repo", "r"],
+    );
+    assert_eq!(output.status.code(), Some(0), "{}", stderr(&output));
+    assert!(sandbox.path("home/.netrc").exists());
+    assert!(!sandbox.path("missing").exists());
 }
 
 /// A pip config that pip itself would refuse, or that this would break, is left

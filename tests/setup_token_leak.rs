@@ -16,7 +16,7 @@ use wiremock::{Mock, MockServer, ResponseTemplate};
 const SENTINEL: &str = "sentinel-token-3f9a7c1e5b2d4860-do-not-print";
 
 const SUBCOMMANDS: &[&str] = &[
-    "npm", "pip", "cargo", "docker", "maven", "gradle", "go", "helm", "nuget", "yum", "apt",
+    "npm", "pip", "uv", "cargo", "docker", "maven", "gradle", "go", "helm", "nuget", "yum", "apt",
 ];
 
 struct Sandbox {
@@ -253,6 +253,7 @@ async fn the_token_goes_where_it_is_needed_and_stays_private() {
     for (file, what) in [
         ("home/.npmrc", "npm"),
         ("home/.config/pip/pip.conf", "pip"),
+        ("home/.netrc", "uv"),
         ("home/.cargo/credentials.toml", "cargo"),
         ("home/.m2/settings.xml", "maven"),
         ("home/.gradle/init.d/artifact-keeper.gradle", "gradle"),
@@ -260,6 +261,12 @@ async fn the_token_goes_where_it_is_needed_and_stays_private() {
     ] {
         assert_private_with_token(&sandbox.path(file), what);
     }
+    assert!(
+        !std::fs::read_to_string(sandbox.path("home/.config/uv/uv.toml"))
+            .unwrap()
+            .contains(SENTINEL),
+        "uv: the token is in uv.toml, where .netrc should hold it"
+    );
     assert_eq!(read_stdin(&sandbox, "docker"), SENTINEL);
     assert_eq!(read_stdin(&sandbox, "helm"), SENTINEL);
 }
