@@ -2121,6 +2121,8 @@ pub mod types {
     #[doc = "    \"created_at\","]
     #[doc = "    \"id\","]
     #[doc = "    \"name\","]
+    #[doc = "    \"repo_selector\","]
+    #[doc = "    \"repository_ids\","]
     #[doc = "    \"scopes\","]
     #[doc = "    \"token_prefix\""]
     #[doc = "  ],"]
@@ -2150,6 +2152,21 @@ pub mod types {
     #[doc = "    \"name\": {"]
     #[doc = "      \"type\": \"string\""]
     #[doc = "    },"]
+    #[doc = "    \"repo_selector\": {"]
+    #[doc = "      \"description\": \"The repository selector the token is restricted to (#6943), as stored\\nat mint (`repo_selector` on the create request, or the restriction a\\nrepository-restricted credential passed on). Always present: `null`\\nfor a token with no selector, as on a service-account token listing.\","]
+    #[doc = "      \"type\": ["]
+    #[doc = "        \"object\","]
+    #[doc = "        \"null\""]
+    #[doc = "      ]"]
+    #[doc = "    },"]
+    #[doc = "    \"repository_ids\": {"]
+    #[doc = "      \"description\": \"Explicit repository IDs the token is restricted to (from the\\n`api_token_repositories` join table), as on a service-account token\\nlisting. Empty when it has none.\","]
+    #[doc = "      \"type\": \"array\","]
+    #[doc = "      \"items\": {"]
+    #[doc = "        \"type\": \"string\","]
+    #[doc = "        \"format\": \"uuid\""]
+    #[doc = "      }"]
+    #[doc = "    },"]
     #[doc = "    \"scopes\": {"]
     #[doc = "      \"type\": \"array\","]
     #[doc = "      \"items\": {"]
@@ -2172,6 +2189,11 @@ pub mod types {
         #[serde(default, skip_serializing_if = "::std::option::Option::is_none")]
         pub last_used_at: ::std::option::Option<::chrono::DateTime<::chrono::offset::Utc>>,
         pub name: ::std::string::String,
+        #[doc = "The repository selector the token is restricted to (#6943), as stored\nat mint (`repo_selector` on the create request, or the restriction a\nrepository-restricted credential passed on). Always present: `null`\nfor a token with no selector, as on a service-account token listing."]
+        pub repo_selector:
+            ::std::option::Option<::serde_json::Map<::std::string::String, ::serde_json::Value>>,
+        #[doc = "Explicit repository IDs the token is restricted to (from the\n`api_token_repositories` join table), as on a service-account token\nlisting. Empty when it has none."]
+        pub repository_ids: ::std::vec::Vec<::uuid::Uuid>,
         pub scopes: ::std::vec::Vec<::std::string::String>,
         pub token_prefix: ::std::string::String,
     }
@@ -13446,7 +13468,7 @@ pub mod types {
     #[doc = "      \"description\": \"Source artifact metadata properties for peer replication.\""]
     #[doc = "    },"]
     #[doc = "    \"artifact_name\": {"]
-    #[doc = "      \"description\": \"Artifact name to persist when the upload completes.\\n\\nOptional for regular client uploads. Peer replication sets this from\\nthe source artifact row so chunked replication preserves metadata.\","]
+    #[doc = "      \"description\": \"Artifact name to persist when the upload completes.\\n\\nIn a generic repository this defaults to the name in\\n`<name>/<version>/<file...>`, or the filename for shorter paths.\","]
     #[doc = "      \"type\": ["]
     #[doc = "        \"string\","]
     #[doc = "        \"null\""]
@@ -13457,7 +13479,7 @@ pub mod types {
     #[doc = "      \"type\": \"string\""]
     #[doc = "    },"]
     #[doc = "    \"artifact_version\": {"]
-    #[doc = "      \"description\": \"Artifact version to persist when the upload completes.\\n\\nOptional for regular client uploads. Peer replication sets this from\\nthe source artifact row so chunked replication preserves metadata.\","]
+    #[doc = "      \"description\": \"Artifact version to persist when the upload completes.\\n\\nIn a generic repository this defaults to the version in\\n`<name>/<version>/<file...>`. Trusted replication preserves source coordinates.\","]
     #[doc = "      \"type\": ["]
     #[doc = "        \"string\","]
     #[doc = "        \"null\""]
@@ -13528,12 +13550,12 @@ pub mod types {
         #[doc = "Source artifact metadata properties for peer replication."]
         #[serde(default, skip_serializing_if = "::std::option::Option::is_none")]
         pub artifact_metadata_properties: ::std::option::Option<::serde_json::Value>,
-        #[doc = "Artifact name to persist when the upload completes.\n\nOptional for regular client uploads. Peer replication sets this from\nthe source artifact row so chunked replication preserves metadata."]
+        #[doc = "Artifact name to persist when the upload completes.\n\nIn a generic repository this defaults to the name in\n`<name>/<version>/<file...>`, or the filename for shorter paths."]
         #[serde(default, skip_serializing_if = "::std::option::Option::is_none")]
         pub artifact_name: ::std::option::Option<::std::string::String>,
         #[doc = "Path within the repository (e.g. \"images/vm.ova\")"]
         pub artifact_path: ::std::string::String,
-        #[doc = "Artifact version to persist when the upload completes.\n\nOptional for regular client uploads. Peer replication sets this from\nthe source artifact row so chunked replication preserves metadata."]
+        #[doc = "Artifact version to persist when the upload completes.\n\nIn a generic repository this defaults to the version in\n`<name>/<version>/<file...>`. Trusted replication preserves source coordinates."]
         #[serde(default, skip_serializing_if = "::std::option::Option::is_none")]
         pub artifact_version: ::std::option::Option<::std::string::String>,
         #[doc = "Expected SHA256 checksum of the complete file"]
@@ -52037,6 +52059,14 @@ pub mod types {
                 ::std::string::String,
             >,
             name: ::std::result::Result<::std::string::String, ::std::string::String>,
+            repo_selector: ::std::result::Result<
+                ::std::option::Option<
+                    ::serde_json::Map<::std::string::String, ::serde_json::Value>,
+                >,
+                ::std::string::String,
+            >,
+            repository_ids:
+                ::std::result::Result<::std::vec::Vec<::uuid::Uuid>, ::std::string::String>,
             scopes: ::std::result::Result<
                 ::std::vec::Vec<::std::string::String>,
                 ::std::string::String,
@@ -52051,6 +52081,8 @@ pub mod types {
                     id: Err("no value supplied for id".to_string()),
                     last_used_at: Ok(Default::default()),
                     name: Err("no value supplied for name".to_string()),
+                    repo_selector: Err("no value supplied for repo_selector".to_string()),
+                    repository_ids: Err("no value supplied for repository_ids".to_string()),
                     scopes: Err("no value supplied for scopes".to_string()),
                     token_prefix: Err("no value supplied for token_prefix".to_string()),
                 }
@@ -52111,6 +52143,30 @@ pub mod types {
                     .map_err(|e| format!("error converting supplied value for name: {e}"));
                 self
             }
+            pub fn repo_selector<T>(mut self, value: T) -> Self
+            where
+                T: ::std::convert::TryInto<
+                        ::std::option::Option<
+                            ::serde_json::Map<::std::string::String, ::serde_json::Value>,
+                        >,
+                    >,
+                T::Error: ::std::fmt::Display,
+            {
+                self.repo_selector = value
+                    .try_into()
+                    .map_err(|e| format!("error converting supplied value for repo_selector: {e}"));
+                self
+            }
+            pub fn repository_ids<T>(mut self, value: T) -> Self
+            where
+                T: ::std::convert::TryInto<::std::vec::Vec<::uuid::Uuid>>,
+                T::Error: ::std::fmt::Display,
+            {
+                self.repository_ids = value.try_into().map_err(|e| {
+                    format!("error converting supplied value for repository_ids: {e}")
+                });
+                self
+            }
             pub fn scopes<T>(mut self, value: T) -> Self
             where
                 T: ::std::convert::TryInto<::std::vec::Vec<::std::string::String>>,
@@ -52143,6 +52199,8 @@ pub mod types {
                     id: value.id?,
                     last_used_at: value.last_used_at?,
                     name: value.name?,
+                    repo_selector: value.repo_selector?,
+                    repository_ids: value.repository_ids?,
                     scopes: value.scopes?,
                     token_prefix: value.token_prefix?,
                 })
@@ -52156,6 +52214,8 @@ pub mod types {
                     id: Ok(value.id),
                     last_used_at: Ok(value.last_used_at),
                     name: Ok(value.name),
+                    repo_selector: Ok(value.repo_selector),
+                    repository_ids: Ok(value.repository_ids),
                     scopes: Ok(value.scopes),
                     token_prefix: Ok(value.token_prefix),
                 }
@@ -127841,7 +127901,7 @@ pub mod types {
     }
 }
 #[derive(Clone, Debug)]
-#[doc = "Client for Artifact Keeper API\n\nEnterprise artifact registry supporting 45+ package formats.\n\n## Authentication\n\nThe JSON management API under `/api/v1/*` accepts **API tokens only as `Authorization: Bearer <token>`**. This is the canonical scheme for programmatic access; JWTs issued by the login flow also use `Bearer`. HTTP Basic credentials on `/api/v1/*` are validated *only* as a real `username:password` login — the password half is **not** retried as an API token. A request to `/api/v1/*` that sends an API token in the password field of Basic auth therefore returns `401 AUTH_ERROR`; switch to `Authorization: Bearer <token>`.\n\nFormat (package-manager) endpoints such as `/v2/*` (OCI), `/incus/*`, `/debian/*`, and the language registries are intentionally more permissive for client compatibility: in addition to Bearer, they accept HTTP **Basic** auth with the API token supplied in the *password* field (any username), matching the `pip` netrc / Artifactory-style `token:<api_token>` convention used by package managers that cannot send a Bearer header. The one `/api/v1` route that shares this contract is the repository download route, `GET /api/v1/repositories/{key}/download/{path}`: it serves the same bytes as the format endpoints, so it accepts the API token as the Basic password and answers an anonymous request on a non-public repository with `401` and a `WWW-Authenticate` challenge, like they do. Every other `/api/v1/*` route refuses the Basic-with-token fallback.\n\nVersion: 1.13.0"]
+#[doc = "Client for Artifact Keeper API\n\nEnterprise artifact registry supporting 45+ package formats.\n\n## Authentication\n\nThe JSON management API under `/api/v1/*` accepts **API tokens only as `Authorization: Bearer <token>`**. This is the canonical scheme for programmatic access; JWTs issued by the login flow also use `Bearer`. HTTP Basic credentials on `/api/v1/*` are validated *only* as a real `username:password` login — the password half is **not** retried as an API token. A request to `/api/v1/*` that sends an API token in the password field of Basic auth therefore returns `401 AUTH_ERROR`; switch to `Authorization: Bearer <token>`.\n\nFormat (package-manager) endpoints such as `/v2/*` (OCI), `/incus/*`, `/debian/*`, and the language registries are intentionally more permissive for client compatibility: in addition to Bearer, they accept HTTP **Basic** auth with the API token supplied in the *password* field (any username), matching the `pip` netrc / Artifactory-style `token:<api_token>` convention used by package managers that cannot send a Bearer header. The one `/api/v1` route that shares this contract is the repository download route, `GET /api/v1/repositories/{key}/download/{path}`: it serves the same bytes as the format endpoints, so it accepts the API token as the Basic password and answers an anonymous request on a non-public repository with `401` and a `WWW-Authenticate` challenge, like they do. Every other `/api/v1/*` route refuses the Basic-with-token fallback.\n\nVersion: 1.13.2"]
 pub struct Client {
     pub(crate) baseurl: String,
     pub(crate) client: reqwest::Client,
@@ -127879,7 +127939,7 @@ impl Client {
 }
 impl ClientInfo<()> for Client {
     fn api_version() -> &'static str {
-        "1.13.0"
+        "1.13.2"
     }
     fn baseurl(&self) -> &str {
         self.baseurl.as_str()
@@ -128037,7 +128097,7 @@ pub trait ClientAdminExt {
     fn list_downloads_by_user(&self) -> builder::ListDownloadsByUser<'_>;
     #[doc = "Status of the npm upstream change-feed consumer (#2249): effective\nconfiguration, persisted cursor, leadership and the last feed error\n\nRead-only; the feed is configured through `NPM_UPSTREAM_FEED_ENABLED` /\n`NPM_UPSTREAM_FEED_URL`. `consumer_running`, `is_leader` and `last_error`\ndescribe only the replica that answered, which `replica_id` names; behind a\nload balancer successive calls may hit different replicas.\n`cluster_leader_active`, `cursor` and `last_poll_at` are cluster-wide.\n\nSends a `GET` request to `/api/v1/admin/npm/upstream-feed/status`\n\n```ignore\nlet response = client.get_npm_upstream_feed_status()\n    .send()\n    .await;\n```"]
     fn get_npm_upstream_feed_status(&self) -> builder::GetNpmUpstreamFeedStatus<'_>;
-    #[doc = "Backfill the package catalog from existing artifacts (#3659)\n\nThe native format handlers only started writing `packages` /\n`package_versions` when their catalog registration landed, so anything\npublished before that upgrade is invisible on the Packages page until it is\nre-published. This replays those publishes through the very same upsert the\nhandlers call, so it is idempotent and safe to run repeatedly.\n\nDeliberately synchronous and simple: it walks live artifact rows in pages\nand upserts as it goes. Requires admin privileges. An optional\n`repository_key` scopes the walk to one repository.\n\nSends a `POST` request to `/api/v1/admin/packages/backfill`\n\nArguments:\n- `repository_key`: Restrict the walk to one repository. Omit to walk every hosted\nrepository in a catalog-eligible format.\n```ignore\nlet response = client.backfill_packages()\n    .repository_key(repository_key)\n    .send()\n    .await;\n```"]
+    #[doc = "Backfill the package catalog from existing artifacts (#3659)\n\nThe native format handlers only started writing `packages` /\n`package_versions` when their catalog registration landed, so anything\npublished before that upgrade is invisible on the Packages page until it is\nre-published. This replays those publishes through the very same upsert the\nhandlers call, so it is idempotent and safe to run repeatedly.\n\nDeliberately synchronous and simple: it walks live artifact rows in pages\nand upserts as it goes. Requires admin privileges. An optional\n`repository_key` scopes the walk to one repository. Naming a hosted generic\nrepository repairs artifact and catalog coordinates for confirmed legacy\nchunked uploads; an unscoped walk skips generic repositories.\n\nSends a `POST` request to `/api/v1/admin/packages/backfill`\n\nArguments:\n- `repository_key`: Restrict the walk to one repository. Omit to walk every hosted\nrepository in a catalog-eligible format.\n```ignore\nlet response = client.backfill_packages()\n    .repository_key(repository_key)\n    .send()\n    .await;\n```"]
     fn backfill_packages(&self) -> builder::BackfillPackages<'_>;
     #[doc = "Inspect the stored proxy scan verdict(s) for a content digest (#3244)\n\nThe verdict store is content-addressed and GLOBAL across repositories and\ntenants (the same bytes are the same CVEs), which is why this surface is\ninstance-admin only: no repo-scoped principal should read — let alone\nclear — a lever that spans every repo.\n\nSends a `GET` request to `/api/v1/admin/proxy-scan-verdicts/{digest}`\n\nArguments:\n- `digest`: Content digest: `sha256:<64 hex>` or bare 64-hex\n```ignore\nlet response = client.get_proxy_scan_verdicts()\n    .digest(digest)\n    .send()\n    .await;\n```"]
     fn get_proxy_scan_verdicts(&self) -> builder::GetProxyScanVerdicts<'_>;
@@ -130620,7 +130680,7 @@ pub trait ClientSigningExt {
     fn delete_key(&self) -> builder::DeleteKey<'_>;
     #[doc = "Get the public key in PEM format (for client import)\n\nSends a `GET` request to `/api/v1/signing/keys/{key_id}/public`\n\nArguments:\n- `key_id`: Signing key ID\n```ignore\nlet response = client.get_public_key()\n    .key_id(key_id)\n    .send()\n    .await;\n```"]
     fn get_public_key(&self) -> builder::GetPublicKey<'_>;
-    #[doc = "Revoke (deactivate) a signing key\n\nSends a `POST` request to `/api/v1/signing/keys/{key_id}/revoke`\n\nArguments:\n- `key_id`: Signing key ID\n```ignore\nlet response = client.revoke_key()\n    .key_id(key_id)\n    .send()\n    .await;\n```"]
+    #[doc = "Revoke (deactivate) a signing key\n\nRevoking a hosted hex repository's registry key provisions its replacement\nhere, so an anonymous registry read never generates one.\n\nSends a `POST` request to `/api/v1/signing/keys/{key_id}/revoke`\n\nArguments:\n- `key_id`: Signing key ID\n```ignore\nlet response = client.revoke_key()\n    .key_id(key_id)\n    .send()\n    .await;\n```"]
     fn revoke_key(&self) -> builder::RevokeKey<'_>;
     #[doc = "Rotate a signing key — generates new key, deactivates old one\n\nThe successor keeps the old key's type and algorithm and takes over the\nrepository's signing config. For an OpenPGP (`gpg`) key the old key keeps\nco-signing Debian/RPM metadata, and is still served from `gpg-key.asc` /\n`repomd.xml.key`, for `SIGNING_KEY_ROTATION_OVERLAP_SECS` (default 14 days)\nso clients that only trust it keep working while the new key rolls out.\n**If you are rotating because the old key is compromised, revoke the old\nkey (`POST /keys/{key_id}/revoke`) right after rotating**: that ends its\noverlap immediately.\n\nSends a `POST` request to `/api/v1/signing/keys/{key_id}/rotate`\n\nArguments:\n- `key_id`: Signing key ID to rotate\n```ignore\nlet response = client.rotate_key()\n    .key_id(key_id)\n    .send()\n    .await;\n```"]
     fn rotate_key(&self) -> builder::RotateKey<'_>;
