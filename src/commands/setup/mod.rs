@@ -29,6 +29,12 @@ pub enum SetupCommand {
         repo: Option<String>,
     },
 
+    /// Configure uv to use Artifact Keeper
+    Uv {
+        #[arg(long)]
+        repo: Option<String>,
+    },
+
     /// Configure Cargo to use Artifact Keeper
     Cargo {
         #[arg(long)]
@@ -90,6 +96,7 @@ impl SetupCommand {
             Self::Auto => auto_detect(options, global).await,
             Self::Npm { repo } => setup_npm(repo.as_deref(), options, global).await,
             Self::Pip { repo } => setup_pip(repo.as_deref(), options, global).await,
+            Self::Uv { repo } => setup_uv(repo.as_deref(), options, global).await,
             Self::Cargo { repo } => setup_cargo(repo.as_deref(), options, global).await,
             Self::Docker { repo } => setup_docker(repo.as_deref(), options, global).await,
             Self::Maven { repo } => setup_maven(repo.as_deref(), options, global).await,
@@ -112,6 +119,10 @@ const ECOSYSTEMS: &[DetectedEcosystem] = &[
     DetectedEcosystem {
         name: "npm",
         marker: "package.json",
+    },
+    DetectedEcosystem {
+        name: "uv",
+        marker: "uv.lock",
     },
     DetectedEcosystem {
         name: "pip",
@@ -183,6 +194,10 @@ fn detect_ecosystems(dir: &Path) -> Vec<&'static str> {
             found.push(eco.name);
         }
     }
+    // A project uv manages is installed with uv, which doesn't read pip's config.
+    if found.contains(&"uv") {
+        found.retain(|name| *name != "pip");
+    }
     found
 }
 
@@ -206,7 +221,7 @@ pub struct SetupOptions {
 
     /// Replace an existing Maven settings.xml or NuGet.Config that setup didn't
     /// write, keeping a backup. Without this, setup leaves such a file alone. npm,
-    /// pip and Cargo files don't need it: setup changes only its own keys in them
+    /// pip, uv and Cargo files don't need it: setup changes only its own keys in them
     #[arg(long, global = true)]
     pub replace: bool,
 }
@@ -408,6 +423,39 @@ fn config_dir() -> Result<PathBuf> {
         .ok_or_else(|| AkError::ConfigError("Cannot determine config directory".into()).into())
 }
 
+/// The user config uv reads: `%APPDATA%\uv\uv.toml` on Windows, and
+/// `$XDG_CONFIG_HOME/uv/uv.toml` or `~/.config/uv/uv.toml` elsewhere, macOS too.
+pub(crate) fn uv_config_path() -> Option<PathBuf> {
+    let base = if cfg!(windows) {
+        dirs::config_dir()
+    } else {
+        std::env::var_os("XDG_CONFIG_HOME")
+            .map(PathBuf::from)
+            .filter(|dir| dir.is_absolute())
+            .or_else(|| dirs::home_dir().map(|home| home.join(".config")))
+    };
+    base.map(|dir| dir.join("uv").join("uv.toml"))
+}
+
+/// The `.netrc` uv reads: the file `$NETRC` names if it's there, or else the one
+/// in the home directory, which on Windows can be `_netrc`.
+fn uv_netrc_path() -> Result<PathBuf> {
+    let home = home_dir()?;
+    if let Some(path) = std::env::var_os("NETRC").map(PathBuf::from) {
+        let path = path
+            .strip_prefix("~")
+            .map(|rest| home.join(rest))
+            .unwrap_or(path);
+        if path.is_file() {
+            return Ok(path);
+        }
+    }
+    if cfg!(windows) && !home.join(".netrc").exists() && home.join("_netrc").exists() {
+        return Ok(home.join("_netrc"));
+    }
+    Ok(home.join(".netrc"))
+}
+
 /// Extract the host portion from a URL (strips protocol and trailing path).
 fn host_from_url(url: &str) -> &str {
     strip_protocol(url).split('/').next().unwrap_or("")
@@ -577,8 +625,8 @@ fn check_replaceable(
     Err(AkError::SetupFileNotOurs(path.display().to_string()).into())
 }
 
-/// The `.netrc` line for Go module authentication, as a template.
-fn go_netrc_line(host: &str) -> String {
+/// The `.netrc` line for a host, as a template.
+fn netrc_line(host: &str) -> String {
     format!("machine {host} login __token__ password {TOKEN_SLOT}")
 }
 
@@ -700,6 +748,7 @@ async fn auto_detect(options: SetupOptions, global: &GlobalArgs) -> Result<()> {
         let outcome = match *name {
             "npm" => setup_npm(None, options, global).await,
             "pip" => setup_pip(None, options, global).await,
+            "uv" => setup_uv(None, options, global).await,
             "cargo" => setup_cargo(None, options, global).await,
             "docker" => setup_docker(None, options, global).await,
             "maven" => setup_maven(None, options, global).await,
@@ -785,6 +834,62 @@ async fn setup_pip(repo: Option<&str>, options: SetupOptions, global: &GlobalArg
         "pip is now configured to use repository '{}'.",
         ctx.repo_key
     );
+    Ok(())
+}
+
+async fn setup_uv(repo: Option<&str>, options: SetupOptions, global: &GlobalArgs) -> Result<()> {
+    let ctx = resolve_setup("uv", "pypi", repo, options, global).await?;
+    let index_url = format!("{}simple/", ctx.format_url("pypi"));
+    // uv matches a .netrc entry against the host alone: `host:port` never matches.
+    let host = url::Url::parse(&ctx.base_url)
+        .ok()
+        .and_then(|url| url.host_str().map(str::to_string))
+        .ok_or_else(|| AkError::ConfigError(format!("No host in {}", ctx.base_url)))?;
+    let netrc_template = netrc_line(&host);
+
+    let config_path = uv_config_path()
+        .ok_or_else(|| AkError::ConfigError("Cannot determine config directory".into()))?;
+    let netrc_path = uv_netrc_path()?;
+    let existing_config = read_existing(&config_path)?;
+    let existing_netrc = read_existing(&netrc_path)?;
+    let config_preview = merge::uv_toml("", &index_url)
+        .expect("an empty file can be merged")
+        .text;
+
+    // Validate both files before prompting or minting a token.
+    let config = merge::uv_toml(&existing_config, &index_url)
+        .map_err(|reason| refuse_merge(&config_path, reason, &config_preview))?;
+    let netrc = |line: &str| {
+        merge::netrc(&existing_netrc, &host, line)
+            .map_err(|reason| refuse_merge(&netrc_path, reason, &netrc_template))
+    };
+    netrc(&netrc_template)?;
+
+    eprintln!("Will write two files:");
+    if !confirm_merge(&config_path, &config_preview, global.no_input)? {
+        eprintln!("Skipped uv configuration.");
+        return Ok(());
+    }
+
+    let write_netrc = confirm_merge(&netrc_path, &netrc_template, global.no_input)?;
+    if write_netrc {
+        let token = ctx.token_for_config().await?;
+        let credentials = netrc(&fill_token(&netrc_template, &token))?;
+        write_config_file(&netrc_path, &credentials, ".netrc")?;
+    } else {
+        eprintln!("Skipped uv credentials.");
+    }
+    write_config_file(&config_path, &config.text, "uv.toml")?;
+    if config.shadowed {
+        eprintln!(
+            "{} had another default index. It's still there, after Artifact Keeper's, and uv \
+             uses only the first.",
+            config_path.display()
+        );
+    }
+    if write_netrc {
+        eprintln!("uv is now configured to use repository '{}'.", ctx.repo_key);
+    }
     Ok(())
 }
 
@@ -1078,7 +1183,7 @@ async fn setup_go(repo: Option<&str>, options: SetupOptions, global: &GlobalArgs
         return Ok(());
     }
 
-    let netrc_template = go_netrc_line(&host);
+    let netrc_template = netrc_line(&host);
     let netrc_path = home_dir()?.join(".netrc");
 
     eprintln!(
@@ -1424,6 +1529,15 @@ mod tests {
     }
 
     #[test]
+    fn detect_ecosystems_uv_lock_is_uv_not_pip() {
+        let dir = tempfile::tempdir().unwrap();
+        for file in ["pyproject.toml", "requirements.txt", "uv.lock"] {
+            std::fs::write(dir.path().join(file), "").unwrap();
+        }
+        assert_eq!(detect_ecosystems(dir.path()), vec!["uv"]);
+    }
+
+    #[test]
     fn detect_ecosystems_pip_requirements() {
         let dir = tempfile::tempdir().unwrap();
         std::fs::write(dir.path().join("requirements.txt"), "").unwrap();
@@ -1741,9 +1855,9 @@ mod tests {
     // ---- templates hold no token, and filling one in gives the real file ----
 
     #[test]
-    fn go_netrc_line_is_a_template() {
+    fn netrc_line_is_a_template() {
         let token = "unit-test-token-1234";
-        let template = go_netrc_line("example.com");
+        let template = netrc_line("example.com");
         assert_eq!(
             template,
             "machine example.com login __token__ password ****"

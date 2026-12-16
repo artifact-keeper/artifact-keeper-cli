@@ -5,7 +5,7 @@
 //! file gives what `setup` writes when there's no file, so a preview comes from
 //! the same code with the placeholder for a token.
 
-use toml_edit::{Array, DocumentMut, Item, Table, TableLike, value};
+use toml_edit::{Array, ArrayOfTables, DocumentMut, Item, Table, TableLike, value};
 
 /// The name our registry goes by in Cargo's config.
 const CARGO_REGISTRY: &str = "artifact-keeper";
@@ -99,6 +99,75 @@ pub(super) fn cargo_credentials(existing: &str, token: &str) -> Result<String, S
     toml_table(&mut doc, &["registries", CARGO_REGISTRY])?
         .insert("token", value(format!("Bearer {token}")));
     Ok(doc.to_string())
+}
+
+const UV_INDEX: &str = "artifact-keeper";
+
+#[derive(Debug)]
+pub(super) struct UvMerged {
+    pub text: String,
+    pub shadowed: bool,
+}
+
+/// uv uses only the first default. Keep other defaults marked, or they'd take priority over ours.
+pub(super) fn uv_toml(existing: &str, url: &str) -> Result<UvMerged, String> {
+    let mut doc = parse_toml(existing)?;
+    let indexes = doc
+        .entry("index")
+        .or_insert_with(|| Item::ArrayOfTables(ArrayOfTables::new()))
+        .as_array_of_tables_mut()
+        .ok_or_else(|| "`index` in it isn't a list of [[index]] tables".to_string())?;
+
+    let ours = indexes
+        .iter()
+        .position(|t| t.get("name").and_then(Item::as_str) == Some(UV_INDEX));
+    let first_default = indexes
+        .iter()
+        .position(|t| t.get("default").and_then(Item::as_bool) == Some(true));
+    let shadowed = first_default.is_some_and(|at| Some(at) != ours);
+    let mut at = ours.unwrap_or(indexes.len());
+    let mut table = match ours {
+        Some(at) => indexes.remove(at),
+        None => {
+            let mut table = Table::new();
+            table.insert("name", value(UV_INDEX));
+            table
+        }
+    };
+    table.insert("url", value(url));
+    table.insert("default", value(true));
+
+    if let Some(before) = first_default.filter(|&i| i < at) {
+        let other = indexes.get_mut(before).expect("default precedes our index");
+        // toml_edit also orders tables by their original document position.
+        table.set_position(other.position());
+        default_spacing(&mut table, true);
+        default_spacing(other, false);
+        at = before;
+    }
+    indexes.insert(at, table);
+
+    Ok(UvMerged {
+        text: doc.to_string(),
+        shadowed,
+    })
+}
+
+/// Use normal table spacing after a move, without dropping attached comments.
+fn default_spacing(table: &mut Table, first: bool) {
+    let decor = table.decor_mut();
+    let Some(prefix) = decor.prefix().and_then(|prefix| prefix.as_str()) else {
+        return;
+    };
+    if prefix.trim().is_empty() {
+        let suffix = decor.suffix().cloned();
+        decor.clear();
+        if let Some(suffix) = suffix {
+            decor.set_suffix(suffix);
+        }
+    } else if !first && !prefix.starts_with(['\n', '\r']) {
+        decor.set_prefix(format!("\n{prefix}"));
+    }
 }
 
 /// A file of lines, each with its own line ending as it was found.
@@ -638,6 +707,80 @@ mod tests {
 
     const NPM_URL: &str = "https://ak.test/npm/r/";
     const NPM_AUTH: &str = "//ak.test/npm/r/:_authToken";
+
+    const UV_URL: &str = "https://ak.test/pypi/r/simple/";
+
+    #[test]
+    fn uv_keeps_other_settings_and_puts_its_index_before_other_defaults() {
+        let ours =
+            format!("[[index]]\nname = \"artifact-keeper\"\nurl = \"{UV_URL}\"\ndefault = true\n");
+        let extra = "[[index]]\nname = \"extra\"\nurl = \"https://extra.test/\" # theirs\n";
+        let corp = "[[index]]\nname = \"corp\"\nurl = \"https://corp.test/\"\ndefault = true\n";
+        let commented = format!("# mine\n{corp}");
+        let settings = "native-tls = true\n\n[pip]\nno-build = true\n";
+
+        for (existing, expected, shadowed) in [
+            (String::new(), ours.clone(), false),
+            (
+                format!("{settings}\n{extra}"),
+                format!("{settings}\n{extra}\n{ours}"),
+                false,
+            ),
+            (commented.clone(), format!("{ours}\n{commented}"), true),
+            (
+                format!("{extra}\n{corp}"),
+                format!("{extra}\n{ours}\n{corp}"),
+                true,
+            ),
+            (format!("{corp}\n{ours}"), format!("{ours}\n{corp}"), true),
+            (
+                format!("{}\n{corp}", ours.replace("default = true\n", "")),
+                format!("{ours}\n{corp}"),
+                true,
+            ),
+        ] {
+            let merged = uv_toml(&existing, UV_URL).unwrap();
+            assert_eq!(merged.text, expected);
+            assert_eq!(merged.shadowed, shadowed);
+            let again = uv_toml(&merged.text, UV_URL).unwrap();
+            assert_eq!(again.text, expected);
+            assert!(!again.shadowed);
+        }
+    }
+
+    #[test]
+    fn uv_updates_its_own_index_in_place() {
+        let existing = "[[index]]\nname = \"artifact-keeper\"\nurl = \"https://old.test/\"\n\
+                        authenticate = \"always\"\n\n[[index]]\nname = \"corp\"\n\
+                        url = \"https://corp.test/simple/\"\n";
+        let text = uv_toml(existing, UV_URL).unwrap().text;
+        assert_eq!(
+            text,
+            existing
+                .replace("https://old.test/", UV_URL)
+                .replace("\"always\"\n\n", "\"always\"\ndefault = true\n\n")
+        );
+    }
+
+    #[test]
+    fn uv_files_that_cannot_be_merged_are_refused_without_quoting_them() {
+        let err = uv_toml(
+            "[[index]]\nurl = \"https://u:secret-value@x.test/\n",
+            UV_URL,
+        )
+        .unwrap_err();
+        assert!(!err.contains("secret-value"), "{err}");
+        assert!(err.contains("line 2"), "{err}");
+
+        for existing in [
+            "index = \"https://x.test/\"\n",
+            "index = [{ name = \"corp\", url = \"https://corp.test/\" }]\n",
+            "[index]\nname = \"corp\"\n",
+        ] {
+            let err = uv_toml(existing, UV_URL).unwrap_err();
+            assert!(err.contains("`index`"), "{existing}: {err}");
+        }
+    }
 
     #[test]
     fn npmrc_from_nothing() {

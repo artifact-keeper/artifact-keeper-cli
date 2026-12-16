@@ -538,6 +538,12 @@ fn check_package_configs(instance_urls: &[&str], diag: &mut DiagResult) {
             "pypi",
         ),
         (
+            "uv",
+            "uv.toml",
+            super::setup::uv_config_path().into_iter().collect(),
+            "pypi",
+        ),
+        (
             "cargo",
             "config.toml",
             vec![home.join(".cargo/config.toml")],

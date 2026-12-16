@@ -164,7 +164,7 @@ Core
   ak pkg           Publish packages and use format APIs without the format's own client
   ak agent         Publish and install AI coding-agent plugins (Claude Code, Cursor, Codex, Copilot)
   ak mcp           MCP Registry repositories: catalog approvals, sync and seed, versions, health
-  ak setup         Auto-configure npm, pip, cargo, docker, maven, gradle, go, helm, nuget, and more
+  ak setup         Auto-configure npm, pip, uv, cargo, docker, maven, gradle, go, helm, nuget, and more
   ak doctor        Diagnose configuration and connectivity issues. Exits 1 if a check fails
   ak config        Get/set CLI configuration values
 
