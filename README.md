@@ -146,7 +146,8 @@ ak auth login --device         # browser sign-in, also without a terminal
   note, when the server can't start a browser sign-in (rate-limited,
   unavailable, or a proxy in the way); `--device` fails there instead.
 - `--no-input` never opens a browser and never prompts. Set `AK_NO_BROWSER=1`
-  to suppress the browser launch without disabling prompts.
+  to suppress the browser launch without disabling prompts. When the browser
+  opens, the code is copied to the clipboard too.
 
 With `--device` on a server without it, the command reports that device
 authorization isn't available. Use `ak auth logout` to clear the stored
