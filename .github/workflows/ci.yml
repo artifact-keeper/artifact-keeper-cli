@@ -23,9 +23,26 @@ jobs:
       contents: read
     steps:
       - uses: actions/checkout@v7
-      - uses: dtolnay/rust-toolchain@stable
+      - uses: dtolnay/rust-toolchain@df2a88e9fe4098bad09cb42c3dec7187f15861fc # master 2026-11-15; the toolchain input picks the compiler
+        with:
+          toolchain: 1.100.1
       - uses: Swatinem/rust-cache@v2
       - run: cargo check --workspace
+
+  # rust-toolchain.toml, every dtolnay/rust-toolchain step, the Dockerfile's
+  # rust: tag and the install-action tool versions must agree, and the pin must
+  # be the compiler a job actually runs. See rust-toolchain.toml.
+  toolchain-pin:
+    name: Toolchain Pin
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@v7
+      - uses: dtolnay/rust-toolchain@df2a88e9fe4098bad09cb42c3dec7187f15861fc # master 2026-11-15; the toolchain input picks the compiler
+        with:
+          toolchain: 1.100.1
+      - run: ./scripts/ci/check-toolchain-pin.sh --active
 
   # Keep in step with rust-version in Cargo.toml.
   msrv:
@@ -33,6 +50,11 @@ jobs:
     runs-on: ubuntu-latest
     permissions:
       contents: read
+    # rust-toolchain.toml outranks the `rustup default` that dtolnay sets, so
+    # without this the job would quietly check with the pinned stable compiler
+    # instead of the MSRV. RUSTUP_TOOLCHAIN outranks the file.
+    env:
+      RUSTUP_TOOLCHAIN: "1.88.0"
     steps:
       - uses: actions/checkout@v7
       - uses: dtolnay/rust-toolchain@1.88.0
@@ -60,8 +82,9 @@ jobs:
           repository: artifact-keeper/artifact-keeper-api
           ref: v${{ steps.pin.outputs.version }}
           path: artifact-keeper-api
-      - uses: dtolnay/rust-toolchain@stable
+      - uses: dtolnay/rust-toolchain@df2a88e9fe4098bad09cb42c3dec7187f15861fc # master 2026-11-15; the toolchain input picks the compiler
         with:
+          toolchain: 1.100.1
           components: rustfmt
       - uses: Swatinem/rust-cache@v2
         with:
@@ -100,7 +123,9 @@ jobs:
           sparse-checkout: |
             backend/src/api
             backend/src/formats
-      - uses: dtolnay/rust-toolchain@stable
+      - uses: dtolnay/rust-toolchain@df2a88e9fe4098bad09cb42c3dec7187f15861fc # master 2026-11-15; the toolchain input picks the compiler
+        with:
+          toolchain: 1.100.1
       - uses: Swatinem/rust-cache@v2
         with:
           workspaces: artifact-keeper-cli
@@ -123,8 +148,9 @@ jobs:
       contents: read
     steps:
       - uses: actions/checkout@v7
-      - uses: dtolnay/rust-toolchain@stable
+      - uses: dtolnay/rust-toolchain@df2a88e9fe4098bad09cb42c3dec7187f15861fc # master 2026-11-15; the toolchain input picks the compiler
         with:
+          toolchain: 1.100.1
           components: rustfmt
       - run: cargo fmt --check
 
@@ -135,8 +161,9 @@ jobs:
       contents: read
     steps:
       - uses: actions/checkout@v7
-      - uses: dtolnay/rust-toolchain@stable
+      - uses: dtolnay/rust-toolchain@df2a88e9fe4098bad09cb42c3dec7187f15861fc # master 2026-11-15; the toolchain input picks the compiler
         with:
+          toolchain: 1.100.1
           components: clippy
       - uses: Swatinem/rust-cache@v2
       # --all-targets, so the tests and tests/*.rs are linted too, not just `ak`.
@@ -152,11 +179,13 @@ jobs:
       contents: read
     steps:
       - uses: actions/checkout@v7
-      - uses: dtolnay/rust-toolchain@stable
-      - name: Install cargo-audit
-        uses: taiki-e/install-action@v2
+      - uses: dtolnay/rust-toolchain@df2a88e9fe4098bad09cb42c3dec7187f15861fc # master 2026-11-15; the toolchain input picks the compiler
         with:
-          tool: cargo-audit
+          toolchain: 1.100.1
+      - name: Install cargo-audit
+        uses: taiki-e/install-action@501bf3595e5fdb7b77ce4ef5d2296dfecfe6602c # v2.91.3
+        with:
+          tool: cargo-audit@0.23.0
       - run: cargo audit
 
   test:
@@ -166,7 +195,9 @@ jobs:
       contents: read
     steps:
       - uses: actions/checkout@v7
-      - uses: dtolnay/rust-toolchain@stable
+      - uses: dtolnay/rust-toolchain@df2a88e9fe4098bad09cb42c3dec7187f15861fc # master 2026-11-15; the toolchain input picks the compiler
+        with:
+          toolchain: 1.100.1
       - uses: Swatinem/rust-cache@v2
       - run: cargo test --workspace
 
@@ -218,8 +249,9 @@ jobs:
           - os: windows-latest
     steps:
       - uses: actions/checkout@v7
-      - uses: dtolnay/rust-toolchain@stable
+      - uses: dtolnay/rust-toolchain@df2a88e9fe4098bad09cb42c3dec7187f15861fc # master 2026-11-15; the toolchain input picks the compiler
         with:
+          toolchain: 1.100.1
           targets: ${{ matrix.target }}
       - name: Install musl toolchain
         if: matrix.target
@@ -303,8 +335,10 @@ jobs:
             echo "::notice title=${{ matrix.name }}::The latest backend is the pinned $pinned, so this leg has nothing to add."
             echo "skip=true" >> "$GITHUB_OUTPUT"
           fi
-      - uses: dtolnay/rust-toolchain@stable
+      - uses: dtolnay/rust-toolchain@df2a88e9fe4098bad09cb42c3dec7187f15861fc # master 2026-11-15; the toolchain input picks the compiler
         if: steps.backend.outputs.skip != 'true'
+        with:
+          toolchain: 1.100.1
       - uses: Swatinem/rust-cache@v2
         if: steps.backend.outputs.skip != 'true'
       - name: Start backend

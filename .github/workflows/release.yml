@@ -34,8 +34,9 @@ jobs:
           repository: artifact-keeper/artifact-keeper-api
           ref: v${{ steps.pin.outputs.version }}
           path: artifact-keeper-api
-      - uses: dtolnay/rust-toolchain@stable
+      - uses: dtolnay/rust-toolchain@df2a88e9fe4098bad09cb42c3dec7187f15861fc # master 2026-11-15; the toolchain input picks the compiler
         with:
+          toolchain: 1.100.1
           components: rustfmt
       - uses: Swatinem/rust-cache@v2
         with:
@@ -66,7 +67,9 @@ jobs:
           --health-retries 15
     steps:
       - uses: actions/checkout@v7
-      - uses: dtolnay/rust-toolchain@stable
+      - uses: dtolnay/rust-toolchain@df2a88e9fe4098bad09cb42c3dec7187f15861fc # master 2026-11-15; the toolchain input picks the compiler
+        with:
+          toolchain: 1.100.1
       - uses: Swatinem/rust-cache@v2
       - name: Start backend
         run: .github/scripts/e2e-start-backend.sh "$(tr -d '[:space:]' < API_VERSION)" "${{ job.services.postgres.network }}"
@@ -110,8 +113,9 @@ jobs:
     steps:
       - uses: actions/checkout@v7
 
-      - uses: dtolnay/rust-toolchain@stable
+      - uses: dtolnay/rust-toolchain@df2a88e9fe4098bad09cb42c3dec7187f15861fc # master 2026-11-15; the toolchain input picks the compiler
         with:
+          toolchain: 1.100.1
           targets: ${{ matrix.target }}
 
       # C dependencies (aws-lc-sys, ring) must be compiled against musl too.
@@ -173,7 +177,9 @@ jobs:
     steps:
       - uses: actions/checkout@v7
 
-      - uses: dtolnay/rust-toolchain@stable
+      - uses: dtolnay/rust-toolchain@df2a88e9fe4098bad09cb42c3dec7187f15861fc # master 2026-11-15; the toolchain input picks the compiler
+        with:
+          toolchain: 1.100.1
 
       - uses: Swatinem/rust-cache@v2
 
