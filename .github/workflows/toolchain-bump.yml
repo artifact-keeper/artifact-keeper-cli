@@ -1,0 +1,168 @@
+name: Toolchain Bump
+
+# Keeps the pinned Rust toolchain from going stale. rust-toolchain.toml pins
+# the compiler so an upstream release cannot turn main red with no diff; this
+# moves the pin forward on purpose, as one pull request that has to go green.
+#
+# Daily, scripts/ci/bump-toolchain.sh reads the latest stable Rust and the
+# latest versions of the taiki-e/install-action `tool:` pins, and rewrites
+# rust-toolchain.toml, the workflow `toolchain:` inputs, the Dockerfile's
+# rust: tag and the tool pins. Any change goes to the fixed branch
+# chore/toolchain-auto-bump and one PR from it: an open PR is updated in
+# place, never duplicated, and an unchanged result is not pushed again.
+#
+# Identity: the ak-bot GitHub App (secrets AK_BOT_APP_ID and
+# AK_BOT_APP_PRIVATE_KEY), the same mechanism artifact-keeper/ak-bot uses,
+# because a PR opened with github.token gets no CI, and CI on this PR is the
+# point. The bump edits .github/workflows, so the App installation needs the
+# Workflows: write permission; github.token can never push such a change.
+# Without the App secret the run is a dry run: it computes the change and
+# writes it to the job summary, and pushes nothing.
+
+on:
+  schedule:
+    - cron: '17 6 * * *'
+  workflow_dispatch:
+    inputs:
+      dry_run:
+        description: 'Compute the bump, push nothing'
+        type: boolean
+        default: false
+
+permissions:
+  contents: read
+
+concurrency:
+  group: toolchain-bump
+  cancel-in-progress: false
+
+jobs:
+  bump:
+    name: Bump toolchain pins
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    permissions:
+      contents: read
+    env:
+      # secrets is not an allowed context in a step if; env is.
+      AK_BOT_APP_ID: ${{ secrets.AK_BOT_APP_ID }}
+      BRANCH: chore/toolchain-auto-bump
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Compute the bump
+        id: bump
+        run: |
+          scripts/ci/bump-toolchain.sh > "$RUNNER_TEMP/summary.md"
+          if [ -s "$RUNNER_TEMP/summary.md" ]; then
+            echo "changed=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "changed=false" >> "$GITHUB_OUTPUT"
+          fi
+          {
+            echo "## Toolchain bump"
+            echo
+            if [ -s "$RUNNER_TEMP/summary.md" ]; then
+              cat "$RUNNER_TEMP/summary.md"
+              echo
+              echo '```diff'
+              git diff
+              echo '```'
+            else
+              echo "Everything is already at the latest version."
+            fi
+          } >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Decide mode
+        id: mode
+        if: steps.bump.outputs.changed == 'true'
+        env:
+          DRY_INPUT: ${{ inputs.dry_run }}
+        run: |
+          dry=false
+          [ "$DRY_INPUT" = true ] && dry=true
+          if [ -z "$AK_BOT_APP_ID" ]; then
+            dry=true
+            echo "::warning title=no App identity::AK_BOT_APP_ID is not set for this repository, so the bump was computed but not pushed. github.token cannot push workflow changes, and a PR it opened would get no CI."
+          fi
+          echo "dry_run=$dry" >> "$GITHUB_OUTPUT"
+          # github.event carries no repository on a schedule run.
+          echo "repo_name=${GITHUB_REPOSITORY#*/}" >> "$GITHUB_OUTPUT"
+
+      - name: Mint a scoped app token
+        id: app
+        if: steps.mode.outputs.dry_run == 'false'
+        uses: actions/create-github-app-token@bcd2ba49218906704ab6c1aa796996da409d3eb1 # v3.2.0
+        with:
+          app-id: ${{ secrets.AK_BOT_APP_ID }}
+          private-key: ${{ secrets.AK_BOT_APP_PRIVATE_KEY }}
+          owner: ${{ github.repository_owner }}
+          repositories: ${{ steps.mode.outputs.repo_name }}
+          permission-metadata: read
+          permission-contents: write
+          permission-pull-requests: write
+          permission-workflows: write
+
+      - name: Push and open or update the PR
+        if: steps.mode.outputs.dry_run == 'false'
+        env:
+          GH_TOKEN: ${{ steps.app.outputs.token }}
+          APP_SLUG: ${{ steps.app.outputs.app-slug }}
+          BASE: main
+          RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+        run: |
+          set -euo pipefail
+          bot="${APP_SLUG}[bot]"
+          bot_id="$(gh api "users/${bot}" --jq .id)"
+          git config user.name "$bot"
+          git config user.email "${bot_id}+${bot}@users.noreply.github.com"
+          remote="https://x-access-token:${GH_TOKEN}@github.com/${GITHUB_REPOSITORY}.git"
+
+          title="chore: bump pinned Rust toolchain and CI tools"
+          git checkout -B "$BRANCH"
+          git add -A
+          {
+            echo "$title"
+            echo
+            cat "$RUNNER_TEMP/summary.md"
+          } | git commit -q -F -
+
+          # Push only when the versions moved. When the branch already pins
+          # what this run computed, leave it alone: a new commit would re-run
+          # CI for nothing, and a force push would drop any lint fixes pushed
+          # to the branch by hand. Only the files this bump rewrites count.
+          if git fetch -q "$remote" "$BRANCH" 2>/dev/null \
+             && git diff --quiet FETCH_HEAD HEAD -- rust-toolchain.toml Dockerfile .github/workflows; then
+            echo "::notice::$BRANCH already carries this change"
+          else
+            git push -q --force "$remote" "HEAD:refs/heads/$BRANCH"
+          fi
+
+          body="$RUNNER_TEMP/body.md"
+          {
+            echo "## Summary"
+            echo
+            echo "Automated by \`.github/workflows/toolchain-bump.yml\` ([run]($RUN_URL))."
+            echo
+            cat "$RUNNER_TEMP/summary.md"
+            echo
+            echo "rust-toolchain.toml explains why the toolchain is pinned. A red Clippy or"
+            echo "Test job here is a new lint or behaviour change in the new compiler:"
+            echo "fix it on this branch (or a follow-up PR into it) before merging."
+            echo
+            echo "Lint fixes pushed to this branch are kept while the versions stay the"
+            echo "same. A run that finds a newer version rebuilds the branch from"
+            echo "\`$BASE\`, so a fix pushed before then has to be pushed again."
+          } > "$body"
+
+          pr="$(gh pr list --repo "$GITHUB_REPOSITORY" --head "$BRANCH" --base "$BASE" \
+            --state open --json number --jq '.[0].number // empty')"
+          if [ -n "$pr" ]; then
+            gh pr edit "$pr" --repo "$GITHUB_REPOSITORY" --title "$title" --body-file "$body"
+            echo "::notice::Updated #$pr"
+          else
+            gh pr create --repo "$GITHUB_REPOSITORY" --head "$BRANCH" --base "$BASE" \
+              --title "$title" --body-file "$body"
+          fi
