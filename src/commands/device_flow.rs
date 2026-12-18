@@ -46,7 +46,8 @@ pub(crate) const DEFAULT_LOGIN_SCOPES: &[&str] = &[
 /// value on the authorization request and every token poll.
 pub(crate) const CLIENT_ID: &str = "ak-cli";
 
-/// Environment variable that suppresses the best-effort browser launch.
+/// Environment variable that suppresses the best-effort browser launch and
+/// clipboard copy.
 pub(crate) const NO_BROWSER_ENV: &str = "AK_NO_BROWSER";
 
 const CONNECT_TIMEOUT: Duration = Duration::from_secs(15);
@@ -272,13 +273,14 @@ pub(crate) fn normalize_scopes(requested: &[String]) -> Result<Vec<String>> {
 }
 
 /// The text shown before polling. Never includes the `device_code`.
-pub(crate) fn prompt_text(code: &DeviceCodeResponse) -> String {
+pub(crate) fn prompt_text(code: &DeviceCodeResponse, copied: bool) -> String {
     format!(
-        "To sign in, open {uri}\nand enter the code: {user_code}\n\n\
+        "To sign in, open {uri}\nand enter the code: {user_code}{note}\n\n\
          Waiting for approval (expires in {} minutes)…",
         code.expires_in.div_ceil(60),
         uri = code.verification_uri,
         user_code = code.user_code,
+        note = if copied { " (copied to clipboard)" } else { "" },
     )
 }
 
@@ -329,6 +331,16 @@ fn try_open_browser(url: &str) {
         .stdout(std::process::Stdio::null())
         .stderr(std::process::Stdio::null())
         .spawn();
+}
+
+/// Best-effort copy of the user code to the clipboard.
+///
+/// The caller keeps the returned owner alive while it polls: on X11 the copy
+/// only lasts as long as this process serves it.
+fn try_copy_to_clipboard(text: &str) -> Option<arboard::Clipboard> {
+    let mut clipboard = arboard::Clipboard::new().ok()?;
+    clipboard.set_text(text).ok()?;
+    Some(clipboard)
 }
 
 fn device_endpoint(instance: &InstanceConfig, leaf: &str) -> String {
@@ -647,8 +659,12 @@ pub(crate) async fn finish(
     policy: Option<PollPolicy>,
 ) -> Result<()> {
     let Started { client, code } = started;
-    eprintln!("{}", prompt_text(&code));
-    if should_open_browser(global.no_input) {
+    let interactive = should_open_browser(global.no_input);
+    let clipboard = interactive
+        .then(|| try_copy_to_clipboard(&code.user_code))
+        .flatten();
+    eprintln!("{}", prompt_text(&code, clipboard.is_some()));
+    if interactive {
         try_open_browser(&code.verification_uri);
     }
 
@@ -661,6 +677,7 @@ pub(crate) async fn finish(
         policy,
     )
     .await?;
+    drop(clipboard);
 
     let credential = StoredCredential {
         access_token: tokens.access_token.clone(),
@@ -929,10 +946,12 @@ mod tests {
             expires_in: 600,
             interval: 5,
         };
-        let prompt = prompt_text(&code);
+        let prompt = prompt_text(&code, false);
         assert!(prompt.contains("https://registry.example.com/device"));
         assert!(prompt.contains("BCDF-GHJK"));
         assert!(!prompt.contains("super-secret-device-code"));
+        assert!(!prompt.contains("clipboard"));
+        assert!(prompt_text(&code, true).contains("BCDF-GHJK (copied to clipboard)"));
     }
 
     #[tokio::test]

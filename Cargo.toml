@@ -46,6 +46,7 @@ serde_yaml = "0.9"
 dialoguer = { version = "0.12", features = ["fuzzy-select"] }
 indicatif = "0.18"
 console = "0.16"
+arboard = { version = "3", default-features = false }
 comfy-table = "8"
 
 # Error handling
