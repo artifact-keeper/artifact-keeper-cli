@@ -1,0 +1,29 @@
+# Pinned Rust toolchain.
+#
+# WHY THIS FILE EXISTS
+# Every Rust job used `dtolnay/rust-toolchain@stable`, which resolves at run
+# time, so the compiler could change under `main` with no diff and no PR. A new
+# stable release that adds or tightens a lint turns `cargo clippy -- -D
+# warnings` red on an unchanged tree, and with it `main` and every open PR at
+# once. The sibling backend repository hit exactly that on 2026-08-24 (Rust
+# 1.98.0, 555 new clippy errors overnight; artifact-keeper#3551).
+#
+# WHAT IT BUYS
+# `rustup` reads this file and it outranks `rustup default`, which is what
+# `dtolnay/rust-toolchain` sets, so this one line governs CI, local `cargo`
+# runs and the Docker build alike. A compiler upgrade becomes a reviewable diff
+# that runs the full suite before it can reach `main`.
+#
+# HOW TO UPGRADE
+# Bump `channel` here, the `toolchain:` inputs of every
+# `dtolnay/rust-toolchain` step in .github/workflows/*.yml and the `rust:` tag
+# in the Dockerfile, all in the SAME pull request.
+# `scripts/ci/check-toolchain-pin.sh` fails the build if they disagree.
+#
+# The MSRV job in ci.yml is the one deliberate exception: it checks against
+# Cargo.toml's `rust-version` and sets RUSTUP_TOOLCHAIN so this file does not
+# override it.
+[toolchain]
+channel = "1.100.1"
+components = ["clippy", "rustfmt"]
+profile = "minimal"
