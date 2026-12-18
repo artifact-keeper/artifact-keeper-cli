@@ -660,9 +660,11 @@ pub(crate) async fn finish(
 ) -> Result<()> {
     let Started { client, code } = started;
     let interactive = should_open_browser(global.no_input);
-    let clipboard = interactive
-        .then(|| try_copy_to_clipboard(&code.user_code))
-        .flatten();
+    let clipboard = if interactive {
+        try_copy_to_clipboard(&code.user_code)
+    } else {
+        None
+    };
     eprintln!("{}", prompt_text(&code, clipboard.is_some()));
     if interactive {
         try_open_browser(&code.verification_uri);
