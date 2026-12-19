@@ -95,7 +95,44 @@ pub fn get_credential(instance: &str) -> Result<StoredCredential> {
         return Ok(cred);
     }
 
-    Err(AkError::NotAuthenticated(format!("no saved login for '{instance}'")).into())
+    Err(AkError::NotAuthenticated(no_saved_login(instance)).into())
+}
+
+/// The message for an instance with no saved login. When other configured instances
+/// have one, it lists them and says how to use one, since a login to another URL
+/// adds an instance without making it the default.
+fn no_saved_login(instance: &str) -> String {
+    let logged_in: Vec<String> = super::AppConfig::load()
+        .map(|config| {
+            config
+                .instances
+                .into_keys()
+                .filter(|name| name != instance && has_saved_login(name))
+                .collect()
+        })
+        .unwrap_or_default();
+    let mut message = format!("no saved login for '{instance}'");
+    match logged_in.as_slice() {
+        [] => {}
+        [name] => message.push_str(&format!(
+            ". '{name}' has one: run `ak instance use {name}` to make it the default, or \
+             pass `--instance {name}`"
+        )),
+        names => {
+            let names: Vec<String> = names.iter().map(|name| format!("'{name}'")).collect();
+            message.push_str(&format!(
+                ". These instances have one: {}. Run `ak instance use <name>` to make one the \
+                 default, or pass `--instance <name>`",
+                names.join(", ")
+            ));
+        }
+    }
+    message
+}
+
+/// Whether the keychain or the credential file holds a login for `instance`.
+fn has_saved_login(instance: &str) -> bool {
+    get_from_keychain(instance).is_some() || matches!(load_from_file(instance), Ok(Some(_)))
 }
 
 /// Delete credential for a given instance from all stores.
@@ -371,6 +408,74 @@ mod tests {
         assert!(result.is_err());
 
         unsafe { std::env::remove_var("AK_CONFIG_DIR") };
+    }
+
+    fn configure(instances: &[&str], default: &str) {
+        let mut config = super::super::AppConfig {
+            default_instance: Some(default.to_string()),
+            ..Default::default()
+        };
+        for name in instances {
+            config.instances.insert(
+                name.to_string(),
+                super::super::InstanceConfig {
+                    url: format!("https://{name}"),
+                    api_version: "v1".into(),
+                    allow_insecure_http: false,
+                },
+            );
+        }
+        config.save().unwrap();
+    }
+
+    #[test]
+    fn no_saved_login_names_the_instance_that_has_one() {
+        with_temp_config(|| {
+            unsafe { std::env::remove_var("AK_TOKEN") };
+            configure(&["old.example", "new.example"], "old.example");
+            store_to_file(
+                "new.example",
+                r#"{"access_token":"t","refresh_token":null}"#,
+            )
+            .unwrap();
+
+            let err = get_credential("old.example").unwrap_err().to_string();
+            assert_eq!(
+                err,
+                "Not authenticated: no saved login for 'old.example'. 'new.example' has one: \
+                 run `ak instance use new.example` to make it the default, or pass \
+                 `--instance new.example`"
+            );
+        });
+    }
+
+    #[test]
+    fn no_saved_login_lists_every_instance_that_has_one() {
+        with_temp_config(|| {
+            unsafe { std::env::remove_var("AK_TOKEN") };
+            configure(&["a.example", "b.example", "c.example"], "a.example");
+            store_to_file("b.example", r#"{"access_token":"b","refresh_token":null}"#).unwrap();
+            store_to_file("c.example", r#"{"access_token":"c","refresh_token":null}"#).unwrap();
+
+            let err = get_credential("a.example").unwrap_err().to_string();
+            assert!(
+                err.contains("These instances have one: 'b.example', 'c.example'."),
+                "{err}"
+            );
+            assert!(err.contains("`ak instance use <name>`"), "{err}");
+            assert!(err.contains("`--instance <name>`"), "{err}");
+        });
+    }
+
+    #[test]
+    fn no_saved_login_without_other_logins_is_unchanged() {
+        with_temp_config(|| {
+            unsafe { std::env::remove_var("AK_TOKEN") };
+            configure(&["old.example", "new.example"], "old.example");
+
+            let err = get_credential("old.example").unwrap_err().to_string();
+            assert_eq!(err, "Not authenticated: no saved login for 'old.example'");
+        });
     }
 
     #[test]
