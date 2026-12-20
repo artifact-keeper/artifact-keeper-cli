@@ -196,7 +196,7 @@ jobs:
           fetch-depth: 0
       - name: SonarCloud Scan
         if: env.SONAR_TOKEN != ''
-        uses: SonarSource/sonarqube-scan-action@v8
+        uses: SonarSource/sonarqube-scan-action@v9
 
   # Cross-platform build smoke test. The Linux legs build the static musl
   # targets that release.yml ships, on the same runners, so a dependency that
