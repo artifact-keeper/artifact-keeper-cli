@@ -2121,6 +2121,8 @@ pub mod types {
     #[doc = "    \"created_at\","]
     #[doc = "    \"id\","]
     #[doc = "    \"name\","]
+    #[doc = "    \"repo_selector\","]
+    #[doc = "    \"repository_ids\","]
     #[doc = "    \"scopes\","]
     #[doc = "    \"token_prefix\""]
     #[doc = "  ],"]
@@ -2150,6 +2152,21 @@ pub mod types {
     #[doc = "    \"name\": {"]
     #[doc = "      \"type\": \"string\""]
     #[doc = "    },"]
+    #[doc = "    \"repo_selector\": {"]
+    #[doc = "      \"description\": \"The repository selector the token is restricted to (#6943), as stored\\nat mint (`repo_selector` on the create request, or the restriction a\\nrepository-restricted credential passed on). Always present: `null`\\nfor a token with no selector, as on a service-account token listing.\","]
+    #[doc = "      \"type\": ["]
+    #[doc = "        \"object\","]
+    #[doc = "        \"null\""]
+    #[doc = "      ]"]
+    #[doc = "    },"]
+    #[doc = "    \"repository_ids\": {"]
+    #[doc = "      \"description\": \"Explicit repository IDs the token is restricted to (from the\\n`api_token_repositories` join table), as on a service-account token\\nlisting. Empty when it has none.\","]
+    #[doc = "      \"type\": \"array\","]
+    #[doc = "      \"items\": {"]
+    #[doc = "        \"type\": \"string\","]
+    #[doc = "        \"format\": \"uuid\""]
+    #[doc = "      }"]
+    #[doc = "    },"]
     #[doc = "    \"scopes\": {"]
     #[doc = "      \"type\": \"array\","]
     #[doc = "      \"items\": {"]
@@ -2172,6 +2189,11 @@ pub mod types {
         #[serde(default, skip_serializing_if = "::std::option::Option::is_none")]
         pub last_used_at: ::std::option::Option<::chrono::DateTime<::chrono::offset::Utc>>,
         pub name: ::std::string::String,
+        #[doc = "The repository selector the token is restricted to (#6943), as stored\nat mint (`repo_selector` on the create request, or the restriction a\nrepository-restricted credential passed on). Always present: `null`\nfor a token with no selector, as on a service-account token listing."]
+        pub repo_selector:
+            ::std::option::Option<::serde_json::Map<::std::string::String, ::serde_json::Value>>,
+        #[doc = "Explicit repository IDs the token is restricted to (from the\n`api_token_repositories` join table), as on a service-account token\nlisting. Empty when it has none."]
+        pub repository_ids: ::std::vec::Vec<::uuid::Uuid>,
         pub scopes: ::std::vec::Vec<::std::string::String>,
         pub token_prefix: ::std::string::String,
     }
@@ -13446,7 +13468,7 @@ pub mod types {
     #[doc = "      \"description\": \"Source artifact metadata properties for peer replication.\""]
     #[doc = "    },"]
     #[doc = "    \"artifact_name\": {"]
-    #[doc = "      \"description\": \"Artifact name to persist when the upload completes.\\n\\nOptional for regular client uploads. Peer replication sets this from\\nthe source artifact row so chunked replication preserves metadata.\","]
+    #[doc = "      \"description\": \"Artifact name to persist when the upload completes.\\n\\nIn a generic repository this defaults to the name in\\n`<name>/<version>/<file...>`, or the filename for shorter paths.\","]
     #[doc = "      \"type\": ["]
     #[doc = "        \"string\","]
     #[doc = "        \"null\""]
@@ -13457,7 +13479,7 @@ pub mod types {
     #[doc = "      \"type\": \"string\""]
     #[doc = "    },"]
     #[doc = "    \"artifact_version\": {"]
-    #[doc = "      \"description\": \"Artifact version to persist when the upload completes.\\n\\nOptional for regular client uploads. Peer replication sets this from\\nthe source artifact row so chunked replication preserves metadata.\","]
+    #[doc = "      \"description\": \"Artifact version to persist when the upload completes.\\n\\nIn a generic repository this defaults to the version in\\n`<name>/<version>/<file...>`. Trusted replication preserves source coordinates.\","]
     #[doc = "      \"type\": ["]
     #[doc = "        \"string\","]
     #[doc = "        \"null\""]
@@ -13528,12 +13550,12 @@ pub mod types {
         #[doc = "Source artifact metadata properties for peer replication."]
         #[serde(default, skip_serializing_if = "::std::option::Option::is_none")]
         pub artifact_metadata_properties: ::std::option::Option<::serde_json::Value>,
-        #[doc = "Artifact name to persist when the upload completes.\n\nOptional for regular client uploads. Peer replication sets this from\nthe source artifact row so chunked replication preserves metadata."]
+        #[doc = "Artifact name to persist when the upload completes.\n\nIn a generic repository this defaults to the name in\n`<name>/<version>/<file...>`, or the filename for shorter paths."]
         #[serde(default, skip_serializing_if = "::std::option::Option::is_none")]
         pub artifact_name: ::std::option::Option<::std::string::String>,
         #[doc = "Path within the repository (e.g. \"images/vm.ova\")"]
         pub artifact_path: ::std::string::String,
-        #[doc = "Artifact version to persist when the upload completes.\n\nOptional for regular client uploads. Peer replication sets this from\nthe source artifact row so chunked replication preserves metadata."]
+        #[doc = "Artifact version to persist when the upload completes.\n\nIn a generic repository this defaults to the version in\n`<name>/<version>/<file...>`. Trusted replication preserves source coordinates."]
         #[serde(default, skip_serializing_if = "::std::option::Option::is_none")]
         pub artifact_version: ::std::option::Option<::std::string::String>,
         #[doc = "Expected SHA256 checksum of the complete file"]
@@ -30375,13 +30397,13 @@ pub mod types {
             Default::default()
         }
     }
-    #[doc = "Exposure through proxy-cached content, reported alongside the hosted\nnumbers (#3397).\n\n`summary` above is computed over `scan_findings` joined to `artifacts` and\n`download_statistics` — all three artifact-keyed. Proxy-cached bytes have no\n`artifacts` row by design, and their downloads land in\n`proxy_download_statistics` keyed by `proxy_cache_id`, so the hosted numbers\nwere not merely incomplete for proxy content: they were structurally\nincapable of being non-zero for it. A confident zero to a security question\nis worse than an error, so this block exists even when it is all zeros — an\noperator can then see that proxy content WAS searched.\n\nAttribution runs through `proxy_scan_findings` (#3395). Before that table\nexisted there was no per-CVE detail for proxy content to attribute a\ndownload to, which is why #3397 depended on #3395."]
+    #[doc = "Exposure through proxy-cached content, reported alongside the hosted\nnumbers (#3397).\n\n`summary` above is computed over `scan_findings` joined to `artifacts` and\n`download_statistics` — all three artifact-keyed. Proxy-cached bytes have no\n`artifacts` row by design, and their downloads land in\n`proxy_download_statistics` keyed by `(repository_id, path)`, so the hosted numbers\nwere not merely incomplete for proxy content: they were structurally\nincapable of being non-zero for it. A confident zero to a security question\nis worse than an error, so this block exists even when it is all zeros — an\noperator can then see that proxy content WAS searched.\n\nAttribution runs through `proxy_scan_findings` (#3395). Before that table\nexisted there was no per-CVE detail for proxy content to attribute a\ndownload to, which is why #3397 depended on #3395."]
     #[doc = r""]
     #[doc = r" <details><summary>JSON schema</summary>"]
     #[doc = r""]
     #[doc = r" ```json"]
     #[doc = "{"]
-    #[doc = "  \"description\": \"Exposure through proxy-cached content, reported alongside the hosted\\nnumbers (#3397).\\n\\n`summary` above is computed over `scan_findings` joined to `artifacts` and\\n`download_statistics` — all three artifact-keyed. Proxy-cached bytes have no\\n`artifacts` row by design, and their downloads land in\\n`proxy_download_statistics` keyed by `proxy_cache_id`, so the hosted numbers\\nwere not merely incomplete for proxy content: they were structurally\\nincapable of being non-zero for it. A confident zero to a security question\\nis worse than an error, so this block exists even when it is all zeros — an\\noperator can then see that proxy content WAS searched.\\n\\nAttribution runs through `proxy_scan_findings` (#3395). Before that table\\nexisted there was no per-CVE detail for proxy content to attribute a\\ndownload to, which is why #3397 depended on #3395.\","]
+    #[doc = "  \"description\": \"Exposure through proxy-cached content, reported alongside the hosted\\nnumbers (#3397).\\n\\n`summary` above is computed over `scan_findings` joined to `artifacts` and\\n`download_statistics` — all three artifact-keyed. Proxy-cached bytes have no\\n`artifacts` row by design, and their downloads land in\\n`proxy_download_statistics` keyed by `(repository_id, path)`, so the hosted numbers\\nwere not merely incomplete for proxy content: they were structurally\\nincapable of being non-zero for it. A confident zero to a security question\\nis worse than an error, so this block exists even when it is all zeros — an\\noperator can then see that proxy content WAS searched.\\n\\nAttribution runs through `proxy_scan_findings` (#3395). Before that table\\nexisted there was no per-CVE detail for proxy content to attribute a\\ndownload to, which is why #3397 depended on #3395.\","]
     #[doc = "  \"type\": \"object\","]
     #[doc = "  \"required\": ["]
     #[doc = "    \"affected_digest_count\","]
@@ -33255,6 +33277,111 @@ pub mod types {
     }
     impl RepoHealthResponse {
         pub fn builder() -> builder::RepoHealthResponse {
+            Default::default()
+        }
+    }
+    #[doc = "A hosted Debian, RPM or Alpine repository's distribution setting, and what\n`block_unscanned` would refuse in it. A repository rescan runs in the\nbackground: read the rest once `rescan_pending` and `scans_running` are both 0."]
+    #[doc = r""]
+    #[doc = r" <details><summary>JSON schema</summary>"]
+    #[doc = r""]
+    #[doc = r" ```json"]
+    #[doc = "{"]
+    #[doc = "  \"description\": \"A hosted Debian, RPM or Alpine repository's distribution setting, and what\\n`block_unscanned` would refuse in it. A repository rescan runs in the\\nbackground: read the rest once `rescan_pending` and `scans_running` are both 0.\","]
+    #[doc = "  \"type\": \"object\","]
+    #[doc = "  \"required\": ["]
+    #[doc = "    \"graded_on_another_release\","]
+    #[doc = "    \"not_regraded\","]
+    #[doc = "    \"not_scanned\","]
+    #[doc = "    \"os_release_unusable\","]
+    #[doc = "    \"repository_key\","]
+    #[doc = "    \"rescan_pending\","]
+    #[doc = "    \"scans_running\","]
+    #[doc = "    \"would_refuse\""]
+    #[doc = "  ],"]
+    #[doc = "  \"properties\": {"]
+    #[doc = "    \"graded_on_another_release\": {"]
+    #[doc = "      \"description\": \"Artifacts graded on a release other than the current setting. Rescan them.\","]
+    #[doc = "      \"type\": \"integer\","]
+    #[doc = "      \"format\": \"int64\""]
+    #[doc = "    },"]
+    #[doc = "    \"not_regraded\": {"]
+    #[doc = "      \"description\": \"Operating-system packages whose latest scan did not grade them and was\\nrecorded before they were graded. Not refused until rescanned.\","]
+    #[doc = "      \"type\": \"integer\","]
+    #[doc = "      \"format\": \"int64\""]
+    #[doc = "    },"]
+    #[doc = "    \"not_scanned\": {"]
+    #[doc = "      \"description\": \"Artifacts with no completed scan: never scanned, still running, or failed.\","]
+    #[doc = "      \"type\": \"integer\","]
+    #[doc = "      \"format\": \"int64\""]
+    #[doc = "    },"]
+    #[doc = "    \"os_release\": {"]
+    #[doc = "      \"description\": \"`debian:12`, `ubuntu:24.04`, `rhel:9`, `alpine:3.22`; `null` when unset.\","]
+    #[doc = "      \"type\": ["]
+    #[doc = "        \"string\","]
+    #[doc = "        \"null\""]
+    #[doc = "      ]"]
+    #[doc = "    },"]
+    #[doc = "    \"os_release_unusable\": {"]
+    #[doc = "      \"description\": \"Artifacts whose latest scan could not establish a release, or named one\\nthe setting disagrees with.\","]
+    #[doc = "      \"type\": \"integer\","]
+    #[doc = "      \"format\": \"int64\""]
+    #[doc = "    },"]
+    #[doc = "    \"repository_key\": {"]
+    #[doc = "      \"type\": \"string\""]
+    #[doc = "    },"]
+    #[doc = "    \"rescan_pending\": {"]
+    #[doc = "      \"description\": \"Artifacts that rescan has not finished yet. It stays above 0 if the rescan\\ndied, or a scanner it expects is gone: ask for another.\","]
+    #[doc = "      \"type\": \"integer\","]
+    #[doc = "      \"format\": \"int64\""]
+    #[doc = "    },"]
+    #[doc = "    \"rescan_requested_at\": {"]
+    #[doc = "      \"description\": \"When the last repository rescan with `bypass_dedup` was asked for.\","]
+    #[doc = "      \"type\": ["]
+    #[doc = "        \"string\","]
+    #[doc = "        \"null\""]
+    #[doc = "      ],"]
+    #[doc = "      \"format\": \"date-time\""]
+    #[doc = "    },"]
+    #[doc = "    \"scans_running\": {"]
+    #[doc = "      \"description\": \"Artifacts with a scan queued or running now.\","]
+    #[doc = "      \"type\": \"integer\","]
+    #[doc = "      \"format\": \"int64\""]
+    #[doc = "    },"]
+    #[doc = "    \"would_refuse\": {"]
+    #[doc = "      \"description\": \"Artifacts a policy with `block_unscanned` refuses:\\n`os_release_unusable` plus `not_scanned`.\","]
+    #[doc = "      \"type\": \"integer\","]
+    #[doc = "      \"format\": \"int64\""]
+    #[doc = "    }"]
+    #[doc = "  }"]
+    #[doc = "}"]
+    #[doc = r" ```"]
+    #[doc = r" </details>"]
+    #[derive(:: serde :: Deserialize, :: serde :: Serialize, Clone, Debug)]
+    pub struct RepoOsReleaseResponse {
+        #[doc = "Artifacts graded on a release other than the current setting. Rescan them."]
+        pub graded_on_another_release: i64,
+        #[doc = "Operating-system packages whose latest scan did not grade them and was\nrecorded before they were graded. Not refused until rescanned."]
+        pub not_regraded: i64,
+        #[doc = "Artifacts with no completed scan: never scanned, still running, or failed."]
+        pub not_scanned: i64,
+        #[doc = "`debian:12`, `ubuntu:24.04`, `rhel:9`, `alpine:3.22`; `null` when unset."]
+        #[serde(default, skip_serializing_if = "::std::option::Option::is_none")]
+        pub os_release: ::std::option::Option<::std::string::String>,
+        #[doc = "Artifacts whose latest scan could not establish a release, or named one\nthe setting disagrees with."]
+        pub os_release_unusable: i64,
+        pub repository_key: ::std::string::String,
+        #[doc = "Artifacts that rescan has not finished yet. It stays above 0 if the rescan\ndied, or a scanner it expects is gone: ask for another."]
+        pub rescan_pending: i64,
+        #[doc = "When the last repository rescan with `bypass_dedup` was asked for."]
+        #[serde(default, skip_serializing_if = "::std::option::Option::is_none")]
+        pub rescan_requested_at: ::std::option::Option<::chrono::DateTime<::chrono::offset::Utc>>,
+        #[doc = "Artifacts with a scan queued or running now."]
+        pub scans_running: i64,
+        #[doc = "Artifacts a policy with `block_unscanned` refuses:\n`os_release_unusable` plus `not_scanned`."]
+        pub would_refuse: i64,
+    }
+    impl RepoOsReleaseResponse {
+        pub fn builder() -> builder::RepoOsReleaseResponse {
             Default::default()
         }
     }
@@ -45358,6 +45485,43 @@ pub mod types {
             Default::default()
         }
     }
+    #[doc = "`UpdateRepoOsReleaseRequest`"]
+    #[doc = r""]
+    #[doc = r" <details><summary>JSON schema</summary>"]
+    #[doc = r""]
+    #[doc = r" ```json"]
+    #[doc = "{"]
+    #[doc = "  \"type\": \"object\","]
+    #[doc = "  \"properties\": {"]
+    #[doc = "    \"os_release\": {"]
+    #[doc = "      \"description\": \"`debian:12`, `ubuntu:24.04`, `rhel:9`, `fedora:39`, `amzn:2023`,\\n`alpine:3.22` or `alpine:edge`; `null` clears the setting.\","]
+    #[doc = "      \"type\": ["]
+    #[doc = "        \"string\","]
+    #[doc = "        \"null\""]
+    #[doc = "      ]"]
+    #[doc = "    }"]
+    #[doc = "  }"]
+    #[doc = "}"]
+    #[doc = r" ```"]
+    #[doc = r" </details>"]
+    #[derive(:: serde :: Deserialize, :: serde :: Serialize, Clone, Debug)]
+    pub struct UpdateRepoOsReleaseRequest {
+        #[doc = "`debian:12`, `ubuntu:24.04`, `rhel:9`, `fedora:39`, `amzn:2023`,\n`alpine:3.22` or `alpine:edge`; `null` clears the setting."]
+        #[serde(default, skip_serializing_if = "::std::option::Option::is_none")]
+        pub os_release: ::std::option::Option<::std::string::String>,
+    }
+    impl ::std::default::Default for UpdateRepoOsReleaseRequest {
+        fn default() -> Self {
+            Self {
+                os_release: Default::default(),
+            }
+        }
+    }
+    impl UpdateRepoOsReleaseRequest {
+        pub fn builder() -> builder::UpdateRepoOsReleaseRequest {
+            Default::default()
+        }
+    }
     #[doc = "Body of `PUT /api/v1/repositories/{key}/security`: the scan-config fields\nplus the instance lock (#4363)."]
     #[doc = r""]
     #[doc = r" <details><summary>JSON schema</summary>"]
@@ -52037,6 +52201,14 @@ pub mod types {
                 ::std::string::String,
             >,
             name: ::std::result::Result<::std::string::String, ::std::string::String>,
+            repo_selector: ::std::result::Result<
+                ::std::option::Option<
+                    ::serde_json::Map<::std::string::String, ::serde_json::Value>,
+                >,
+                ::std::string::String,
+            >,
+            repository_ids:
+                ::std::result::Result<::std::vec::Vec<::uuid::Uuid>, ::std::string::String>,
             scopes: ::std::result::Result<
                 ::std::vec::Vec<::std::string::String>,
                 ::std::string::String,
@@ -52051,6 +52223,8 @@ pub mod types {
                     id: Err("no value supplied for id".to_string()),
                     last_used_at: Ok(Default::default()),
                     name: Err("no value supplied for name".to_string()),
+                    repo_selector: Err("no value supplied for repo_selector".to_string()),
+                    repository_ids: Err("no value supplied for repository_ids".to_string()),
                     scopes: Err("no value supplied for scopes".to_string()),
                     token_prefix: Err("no value supplied for token_prefix".to_string()),
                 }
@@ -52111,6 +52285,30 @@ pub mod types {
                     .map_err(|e| format!("error converting supplied value for name: {e}"));
                 self
             }
+            pub fn repo_selector<T>(mut self, value: T) -> Self
+            where
+                T: ::std::convert::TryInto<
+                        ::std::option::Option<
+                            ::serde_json::Map<::std::string::String, ::serde_json::Value>,
+                        >,
+                    >,
+                T::Error: ::std::fmt::Display,
+            {
+                self.repo_selector = value
+                    .try_into()
+                    .map_err(|e| format!("error converting supplied value for repo_selector: {e}"));
+                self
+            }
+            pub fn repository_ids<T>(mut self, value: T) -> Self
+            where
+                T: ::std::convert::TryInto<::std::vec::Vec<::uuid::Uuid>>,
+                T::Error: ::std::fmt::Display,
+            {
+                self.repository_ids = value.try_into().map_err(|e| {
+                    format!("error converting supplied value for repository_ids: {e}")
+                });
+                self
+            }
             pub fn scopes<T>(mut self, value: T) -> Self
             where
                 T: ::std::convert::TryInto<::std::vec::Vec<::std::string::String>>,
@@ -52143,6 +52341,8 @@ pub mod types {
                     id: value.id?,
                     last_used_at: value.last_used_at?,
                     name: value.name?,
+                    repo_selector: value.repo_selector?,
+                    repository_ids: value.repository_ids?,
                     scopes: value.scopes?,
                     token_prefix: value.token_prefix?,
                 })
@@ -52156,6 +52356,8 @@ pub mod types {
                     id: Ok(value.id),
                     last_used_at: Ok(value.last_used_at),
                     name: Ok(value.name),
+                    repo_selector: Ok(value.repo_selector),
+                    repository_ids: Ok(value.repository_ids),
                     scopes: Ok(value.scopes),
                     token_prefix: Ok(value.token_prefix),
                 }
@@ -103602,6 +103804,184 @@ pub mod types {
             }
         }
         #[derive(Clone, Debug)]
+        pub struct RepoOsReleaseResponse {
+            graded_on_another_release: ::std::result::Result<i64, ::std::string::String>,
+            not_regraded: ::std::result::Result<i64, ::std::string::String>,
+            not_scanned: ::std::result::Result<i64, ::std::string::String>,
+            os_release: ::std::result::Result<
+                ::std::option::Option<::std::string::String>,
+                ::std::string::String,
+            >,
+            os_release_unusable: ::std::result::Result<i64, ::std::string::String>,
+            repository_key: ::std::result::Result<::std::string::String, ::std::string::String>,
+            rescan_pending: ::std::result::Result<i64, ::std::string::String>,
+            rescan_requested_at: ::std::result::Result<
+                ::std::option::Option<::chrono::DateTime<::chrono::offset::Utc>>,
+                ::std::string::String,
+            >,
+            scans_running: ::std::result::Result<i64, ::std::string::String>,
+            would_refuse: ::std::result::Result<i64, ::std::string::String>,
+        }
+        impl ::std::default::Default for RepoOsReleaseResponse {
+            fn default() -> Self {
+                Self {
+                    graded_on_another_release: Err(
+                        "no value supplied for graded_on_another_release".to_string(),
+                    ),
+                    not_regraded: Err("no value supplied for not_regraded".to_string()),
+                    not_scanned: Err("no value supplied for not_scanned".to_string()),
+                    os_release: Ok(Default::default()),
+                    os_release_unusable: Err(
+                        "no value supplied for os_release_unusable".to_string()
+                    ),
+                    repository_key: Err("no value supplied for repository_key".to_string()),
+                    rescan_pending: Err("no value supplied for rescan_pending".to_string()),
+                    rescan_requested_at: Ok(Default::default()),
+                    scans_running: Err("no value supplied for scans_running".to_string()),
+                    would_refuse: Err("no value supplied for would_refuse".to_string()),
+                }
+            }
+        }
+        impl RepoOsReleaseResponse {
+            pub fn graded_on_another_release<T>(mut self, value: T) -> Self
+            where
+                T: ::std::convert::TryInto<i64>,
+                T::Error: ::std::fmt::Display,
+            {
+                self.graded_on_another_release = value.try_into().map_err(|e| {
+                    format!("error converting supplied value for graded_on_another_release: {e}")
+                });
+                self
+            }
+            pub fn not_regraded<T>(mut self, value: T) -> Self
+            where
+                T: ::std::convert::TryInto<i64>,
+                T::Error: ::std::fmt::Display,
+            {
+                self.not_regraded = value
+                    .try_into()
+                    .map_err(|e| format!("error converting supplied value for not_regraded: {e}"));
+                self
+            }
+            pub fn not_scanned<T>(mut self, value: T) -> Self
+            where
+                T: ::std::convert::TryInto<i64>,
+                T::Error: ::std::fmt::Display,
+            {
+                self.not_scanned = value
+                    .try_into()
+                    .map_err(|e| format!("error converting supplied value for not_scanned: {e}"));
+                self
+            }
+            pub fn os_release<T>(mut self, value: T) -> Self
+            where
+                T: ::std::convert::TryInto<::std::option::Option<::std::string::String>>,
+                T::Error: ::std::fmt::Display,
+            {
+                self.os_release = value
+                    .try_into()
+                    .map_err(|e| format!("error converting supplied value for os_release: {e}"));
+                self
+            }
+            pub fn os_release_unusable<T>(mut self, value: T) -> Self
+            where
+                T: ::std::convert::TryInto<i64>,
+                T::Error: ::std::fmt::Display,
+            {
+                self.os_release_unusable = value.try_into().map_err(|e| {
+                    format!("error converting supplied value for os_release_unusable: {e}")
+                });
+                self
+            }
+            pub fn repository_key<T>(mut self, value: T) -> Self
+            where
+                T: ::std::convert::TryInto<::std::string::String>,
+                T::Error: ::std::fmt::Display,
+            {
+                self.repository_key = value.try_into().map_err(|e| {
+                    format!("error converting supplied value for repository_key: {e}")
+                });
+                self
+            }
+            pub fn rescan_pending<T>(mut self, value: T) -> Self
+            where
+                T: ::std::convert::TryInto<i64>,
+                T::Error: ::std::fmt::Display,
+            {
+                self.rescan_pending = value.try_into().map_err(|e| {
+                    format!("error converting supplied value for rescan_pending: {e}")
+                });
+                self
+            }
+            pub fn rescan_requested_at<T>(mut self, value: T) -> Self
+            where
+                T: ::std::convert::TryInto<
+                        ::std::option::Option<::chrono::DateTime<::chrono::offset::Utc>>,
+                    >,
+                T::Error: ::std::fmt::Display,
+            {
+                self.rescan_requested_at = value.try_into().map_err(|e| {
+                    format!("error converting supplied value for rescan_requested_at: {e}")
+                });
+                self
+            }
+            pub fn scans_running<T>(mut self, value: T) -> Self
+            where
+                T: ::std::convert::TryInto<i64>,
+                T::Error: ::std::fmt::Display,
+            {
+                self.scans_running = value
+                    .try_into()
+                    .map_err(|e| format!("error converting supplied value for scans_running: {e}"));
+                self
+            }
+            pub fn would_refuse<T>(mut self, value: T) -> Self
+            where
+                T: ::std::convert::TryInto<i64>,
+                T::Error: ::std::fmt::Display,
+            {
+                self.would_refuse = value
+                    .try_into()
+                    .map_err(|e| format!("error converting supplied value for would_refuse: {e}"));
+                self
+            }
+        }
+        impl ::std::convert::TryFrom<RepoOsReleaseResponse> for super::RepoOsReleaseResponse {
+            type Error = super::error::ConversionError;
+            fn try_from(
+                value: RepoOsReleaseResponse,
+            ) -> ::std::result::Result<Self, super::error::ConversionError> {
+                Ok(Self {
+                    graded_on_another_release: value.graded_on_another_release?,
+                    not_regraded: value.not_regraded?,
+                    not_scanned: value.not_scanned?,
+                    os_release: value.os_release?,
+                    os_release_unusable: value.os_release_unusable?,
+                    repository_key: value.repository_key?,
+                    rescan_pending: value.rescan_pending?,
+                    rescan_requested_at: value.rescan_requested_at?,
+                    scans_running: value.scans_running?,
+                    would_refuse: value.would_refuse?,
+                })
+            }
+        }
+        impl ::std::convert::From<super::RepoOsReleaseResponse> for RepoOsReleaseResponse {
+            fn from(value: super::RepoOsReleaseResponse) -> Self {
+                Self {
+                    graded_on_another_release: Ok(value.graded_on_another_release),
+                    not_regraded: Ok(value.not_regraded),
+                    not_scanned: Ok(value.not_scanned),
+                    os_release: Ok(value.os_release),
+                    os_release_unusable: Ok(value.os_release_unusable),
+                    repository_key: Ok(value.repository_key),
+                    rescan_pending: Ok(value.rescan_pending),
+                    rescan_requested_at: Ok(value.rescan_requested_at),
+                    scans_running: Ok(value.scans_running),
+                    would_refuse: Ok(value.would_refuse),
+                }
+            }
+        }
+        #[derive(Clone, Debug)]
         pub struct RepoSecurityResponse {
             config: ::std::result::Result<
                 ::std::option::Option<super::ScanConfigResponse>,
@@ -122814,6 +123194,49 @@ pub mod types {
             }
         }
         #[derive(Clone, Debug)]
+        pub struct UpdateRepoOsReleaseRequest {
+            os_release: ::std::result::Result<
+                ::std::option::Option<::std::string::String>,
+                ::std::string::String,
+            >,
+        }
+        impl ::std::default::Default for UpdateRepoOsReleaseRequest {
+            fn default() -> Self {
+                Self {
+                    os_release: Ok(Default::default()),
+                }
+            }
+        }
+        impl UpdateRepoOsReleaseRequest {
+            pub fn os_release<T>(mut self, value: T) -> Self
+            where
+                T: ::std::convert::TryInto<::std::option::Option<::std::string::String>>,
+                T::Error: ::std::fmt::Display,
+            {
+                self.os_release = value
+                    .try_into()
+                    .map_err(|e| format!("error converting supplied value for os_release: {e}"));
+                self
+            }
+        }
+        impl ::std::convert::TryFrom<UpdateRepoOsReleaseRequest> for super::UpdateRepoOsReleaseRequest {
+            type Error = super::error::ConversionError;
+            fn try_from(
+                value: UpdateRepoOsReleaseRequest,
+            ) -> ::std::result::Result<Self, super::error::ConversionError> {
+                Ok(Self {
+                    os_release: value.os_release?,
+                })
+            }
+        }
+        impl ::std::convert::From<super::UpdateRepoOsReleaseRequest> for UpdateRepoOsReleaseRequest {
+            fn from(value: super::UpdateRepoOsReleaseRequest) -> Self {
+                Self {
+                    os_release: Ok(value.os_release),
+                }
+            }
+        }
+        #[derive(Clone, Debug)]
         pub struct UpdateRepoSecurityRequest {
             block_on_policy_violation:
                 ::std::result::Result<::std::option::Option<bool>, ::std::string::String>,
@@ -127841,7 +128264,7 @@ pub mod types {
     }
 }
 #[derive(Clone, Debug)]
-#[doc = "Client for Artifact Keeper API\n\nEnterprise artifact registry supporting 45+ package formats.\n\n## Authentication\n\nThe JSON management API under `/api/v1/*` accepts **API tokens only as `Authorization: Bearer <token>`**. This is the canonical scheme for programmatic access; JWTs issued by the login flow also use `Bearer`. HTTP Basic credentials on `/api/v1/*` are validated *only* as a real `username:password` login — the password half is **not** retried as an API token. A request to `/api/v1/*` that sends an API token in the password field of Basic auth therefore returns `401 AUTH_ERROR`; switch to `Authorization: Bearer <token>`.\n\nFormat (package-manager) endpoints such as `/v2/*` (OCI), `/incus/*`, `/debian/*`, and the language registries are intentionally more permissive for client compatibility: in addition to Bearer, they accept HTTP **Basic** auth with the API token supplied in the *password* field (any username), matching the `pip` netrc / Artifactory-style `token:<api_token>` convention used by package managers that cannot send a Bearer header. The one `/api/v1` route that shares this contract is the repository download route, `GET /api/v1/repositories/{key}/download/{path}`: it serves the same bytes as the format endpoints, so it accepts the API token as the Basic password and answers an anonymous request on a non-public repository with `401` and a `WWW-Authenticate` challenge, like they do. Every other `/api/v1/*` route refuses the Basic-with-token fallback.\n\nVersion: 1.13.0"]
+#[doc = "Client for Artifact Keeper API\n\nEnterprise artifact registry supporting 45+ package formats.\n\n## Authentication\n\nThe JSON management API under `/api/v1/*` accepts **API tokens only as `Authorization: Bearer <token>`**. This is the canonical scheme for programmatic access; JWTs issued by the login flow also use `Bearer`. HTTP Basic credentials on `/api/v1/*` are validated *only* as a real `username:password` login — the password half is **not** retried as an API token. A request to `/api/v1/*` that sends an API token in the password field of Basic auth therefore returns `401 AUTH_ERROR`; switch to `Authorization: Bearer <token>`.\n\nFormat (package-manager) endpoints such as `/v2/*` (OCI), `/incus/*`, `/debian/*`, and the language registries are intentionally more permissive for client compatibility: in addition to Bearer, they accept HTTP **Basic** auth with the API token supplied in the *password* field (any username), matching the `pip` netrc / Artifactory-style `token:<api_token>` convention used by package managers that cannot send a Bearer header. The one `/api/v1` route that shares this contract is the repository download route, `GET /api/v1/repositories/{key}/download/{path}`: it serves the same bytes as the format endpoints, so it accepts the API token as the Basic password and answers an anonymous request on a non-public repository with `401` and a `WWW-Authenticate` challenge, like they do. Every other `/api/v1/*` route refuses the Basic-with-token fallback.\n\nVersion: 1.13.3"]
 pub struct Client {
     pub(crate) baseurl: String,
     pub(crate) client: reqwest::Client,
@@ -127879,7 +128302,7 @@ impl Client {
 }
 impl ClientInfo<()> for Client {
     fn api_version() -> &'static str {
-        "1.13.0"
+        "1.13.3"
     }
     fn baseurl(&self) -> &str {
         self.baseurl.as_str()
@@ -128037,7 +128460,7 @@ pub trait ClientAdminExt {
     fn list_downloads_by_user(&self) -> builder::ListDownloadsByUser<'_>;
     #[doc = "Status of the npm upstream change-feed consumer (#2249): effective\nconfiguration, persisted cursor, leadership and the last feed error\n\nRead-only; the feed is configured through `NPM_UPSTREAM_FEED_ENABLED` /\n`NPM_UPSTREAM_FEED_URL`. `consumer_running`, `is_leader` and `last_error`\ndescribe only the replica that answered, which `replica_id` names; behind a\nload balancer successive calls may hit different replicas.\n`cluster_leader_active`, `cursor` and `last_poll_at` are cluster-wide.\n\nSends a `GET` request to `/api/v1/admin/npm/upstream-feed/status`\n\n```ignore\nlet response = client.get_npm_upstream_feed_status()\n    .send()\n    .await;\n```"]
     fn get_npm_upstream_feed_status(&self) -> builder::GetNpmUpstreamFeedStatus<'_>;
-    #[doc = "Backfill the package catalog from existing artifacts (#3659)\n\nThe native format handlers only started writing `packages` /\n`package_versions` when their catalog registration landed, so anything\npublished before that upgrade is invisible on the Packages page until it is\nre-published. This replays those publishes through the very same upsert the\nhandlers call, so it is idempotent and safe to run repeatedly.\n\nDeliberately synchronous and simple: it walks live artifact rows in pages\nand upserts as it goes. Requires admin privileges. An optional\n`repository_key` scopes the walk to one repository.\n\nSends a `POST` request to `/api/v1/admin/packages/backfill`\n\nArguments:\n- `repository_key`: Restrict the walk to one repository. Omit to walk every hosted\nrepository in a catalog-eligible format.\n```ignore\nlet response = client.backfill_packages()\n    .repository_key(repository_key)\n    .send()\n    .await;\n```"]
+    #[doc = "Backfill the package catalog from existing artifacts (#3659)\n\nThe native format handlers only started writing `packages` /\n`package_versions` when their catalog registration landed, so anything\npublished before that upgrade is invisible on the Packages page until it is\nre-published. This replays those publishes through the very same upsert the\nhandlers call, so it is idempotent and safe to run repeatedly.\n\nDeliberately synchronous and simple: it walks live artifact rows in pages\nand upserts as it goes. Requires admin privileges. An optional\n`repository_key` scopes the walk to one repository. Naming a hosted generic\nrepository repairs artifact and catalog coordinates for confirmed legacy\nchunked uploads; an unscoped walk skips generic repositories.\n\nSends a `POST` request to `/api/v1/admin/packages/backfill`\n\nArguments:\n- `repository_key`: Restrict the walk to one repository. Omit to walk every hosted\nrepository in a catalog-eligible format.\n```ignore\nlet response = client.backfill_packages()\n    .repository_key(repository_key)\n    .send()\n    .await;\n```"]
     fn backfill_packages(&self) -> builder::BackfillPackages<'_>;
     #[doc = "Inspect the stored proxy scan verdict(s) for a content digest (#3244)\n\nThe verdict store is content-addressed and GLOBAL across repositories and\ntenants (the same bytes are the same CVEs), which is why this surface is\ninstance-admin only: no repo-scoped principal should read — let alone\nclear — a lever that spans every repo.\n\nSends a `GET` request to `/api/v1/admin/proxy-scan-verdicts/{digest}`\n\nArguments:\n- `digest`: Content digest: `sha256:<64 hex>` or bare 64-hex\n```ignore\nlet response = client.get_proxy_scan_verdicts()\n    .digest(digest)\n    .send()\n    .await;\n```"]
     fn get_proxy_scan_verdicts(&self) -> builder::GetProxyScanVerdicts<'_>;
@@ -130247,7 +130670,7 @@ pub trait ClientSbomExt {
     fn get_cve_trends(&self) -> builder::GetCveTrends<'_>;
     #[doc = "Render an uploaded lockfile as environment SBOM documents (#4053)\n\nAn environment is N dependency graphs — one per (environment, platform)\nscope — so the response carries one document per scope rather than a\nsingle document that would be wrong for every platform. Nothing is\npersisted: there is no stored environment model in this build (the\nlockfile parser of #4052 is a pure transformation), so the documents are\nregenerated per request, like the proxy SBOM above. The caller's own bytes\nare the only input, which is why this needs authentication but no\nrepository permission: no stored data of any tenant is read.\n\n`environment` / `platform` select a subset of the graphs. A response that\nwould exceed [`MAX_ENVIRONMENT_SBOM_RESPONSE_BYTES`] is refused with 422\n`UNPROCESSABLE_ENTITY` naming the graphs, so the caller can fetch them one\nat a time (#4670).\n\nSends a `POST` request to `/api/v1/sbom/environment`\n\nArguments:\n- `environment`: Render only the graphs of this named environment (`pixi.lock`).\n- `filename`: Lockfile file name; selects the parser (`pixi.lock`, `conda-lock.yml`,\n`package-lock.json`, `Cargo.lock`, `poetry.lock`, `uv.lock`).\n- `format`: `cyclonedx` (default) or `spdx`.\n- `platform`: Render only the graphs of this platform / conda subdir (`linux-64`).\n- `body`: Raw lockfile bytes (pixi.lock, conda-lock.yml, package-lock.json, Cargo.lock, poetry.lock, uv.lock)\n```ignore\nlet response = client.generate_environment_sbom()\n    .environment(environment)\n    .filename(filename)\n    .format(format)\n    .platform(platform)\n    .body(body)\n    .send()\n    .await;\n```"]
     fn generate_environment_sbom(&self) -> builder::GenerateEnvironmentSbom<'_>;
-    #[doc = "List all license policies\n\nSends a `GET` request to `/api/v1/sbom/license-policies`\n\n```ignore\nlet response = client.list_license_policies()\n    .send()\n    .await;\n```"]
+    #[doc = "List the license policies the caller may read: those of the repositories\nit reads, and the global ones for a credential not restricted to\nrepositories\n\nSends a `GET` request to `/api/v1/sbom/license-policies`\n\n```ignore\nlet response = client.list_license_policies()\n    .send()\n    .await;\n```"]
     fn list_license_policies(&self) -> builder::ListLicensePolicies<'_>;
     #[doc = "Create or update a license policy\n\nSends a `POST` request to `/api/v1/sbom/license-policies`\n\n```ignore\nlet response = client.upsert_license_policy()\n    .body(body)\n    .send()\n    .await;\n```"]
     fn upsert_license_policy(&self) -> builder::UpsertLicensePolicy<'_>;
@@ -130391,6 +130814,10 @@ pub trait ClientSecurityExt {
     fn update_repo_security(&self) -> builder::UpdateRepoSecurity<'_>;
     #[doc = "Sends a `GET` request to `/api/v1/repositories/{key}/security/coverage/artifacts`\n\nArguments:\n- `key`: Repository key\n- `limit`: Page size, default 100, at most 1000.\n- `offset`: Rows to skip, default 0.\n- `status`: Comma-separated coverage statuses to list: `failed`, `uncataloged`,\n`partial`, `cataloged`, `unscanned`. Default\n`failed,uncataloged,partial`, the artifacts that keep the repository\nfrom `rated`.\n```ignore\nlet response = client.list_repo_coverage_artifacts()\n    .key(key)\n    .limit(limit)\n    .offset(offset)\n    .status(status)\n    .send()\n    .await;\n```"]
     fn list_repo_coverage_artifacts(&self) -> builder::ListRepoCoverageArtifacts<'_>;
+    #[doc = "Sends a `GET` request to `/api/v1/repositories/{key}/security/os-release`\n\nArguments:\n- `key`: Repository key\n```ignore\nlet response = client.get_repo_os_release()\n    .key(key)\n    .send()\n    .await;\n```"]
+    fn get_repo_os_release(&self) -> builder::GetRepoOsRelease<'_>;
+    #[doc = "Sends a `PUT` request to `/api/v1/repositories/{key}/security/os-release`\n\nArguments:\n- `key`: Repository key\n- `body`\n```ignore\nlet response = client.update_repo_os_release()\n    .key(key)\n    .body(body)\n    .send()\n    .await;\n```"]
+    fn update_repo_os_release(&self) -> builder::UpdateRepoOsRelease<'_>;
     #[doc = "Sends a `GET` request to `/api/v1/repositories/{key}/security/proxy-scans`\n\nArguments:\n- `key`: Repository key\n- `page`\n- `path`: Cache path of a single entry, e.g.\n`simple/click/click-8.0.0-py3-none-any.whl`. When set, the response\ncarries just that entry and omits the repository summary.\n- `per_page`\n```ignore\nlet response = client.get_repo_proxy_scans()\n    .key(key)\n    .page(page)\n    .path(path)\n    .per_page(per_page)\n    .send()\n    .await;\n```"]
     fn get_repo_proxy_scans(&self) -> builder::GetRepoProxyScans<'_>;
     #[doc = "Rescan bytes already in the proxy cache, recording the verdict, package\ninventory and per-CVE detail exactly as an inline gated pull would (#3396)\n\nSends a `POST` request to `/api/v1/repositories/{key}/security/proxy-scans/rescan`\n\nArguments:\n- `key`: Repository key\n- `body`\n```ignore\nlet response = client.rescan_proxy_cached_path()\n    .key(key)\n    .body(body)\n    .send()\n    .await;\n```"]
@@ -130480,6 +130907,12 @@ impl ClientSecurityExt for Client {
     }
     fn list_repo_coverage_artifacts(&self) -> builder::ListRepoCoverageArtifacts<'_> {
         builder::ListRepoCoverageArtifacts::new(self)
+    }
+    fn get_repo_os_release(&self) -> builder::GetRepoOsRelease<'_> {
+        builder::GetRepoOsRelease::new(self)
+    }
+    fn update_repo_os_release(&self) -> builder::UpdateRepoOsRelease<'_> {
+        builder::UpdateRepoOsRelease::new(self)
     }
     fn get_repo_proxy_scans(&self) -> builder::GetRepoProxyScans<'_> {
         builder::GetRepoProxyScans::new(self)
@@ -130620,7 +131053,7 @@ pub trait ClientSigningExt {
     fn delete_key(&self) -> builder::DeleteKey<'_>;
     #[doc = "Get the public key in PEM format (for client import)\n\nSends a `GET` request to `/api/v1/signing/keys/{key_id}/public`\n\nArguments:\n- `key_id`: Signing key ID\n```ignore\nlet response = client.get_public_key()\n    .key_id(key_id)\n    .send()\n    .await;\n```"]
     fn get_public_key(&self) -> builder::GetPublicKey<'_>;
-    #[doc = "Revoke (deactivate) a signing key\n\nSends a `POST` request to `/api/v1/signing/keys/{key_id}/revoke`\n\nArguments:\n- `key_id`: Signing key ID\n```ignore\nlet response = client.revoke_key()\n    .key_id(key_id)\n    .send()\n    .await;\n```"]
+    #[doc = "Revoke (deactivate) a signing key\n\nRevoking a hosted hex repository's registry key provisions its replacement\nhere, so an anonymous registry read never generates one.\n\nSends a `POST` request to `/api/v1/signing/keys/{key_id}/revoke`\n\nArguments:\n- `key_id`: Signing key ID\n```ignore\nlet response = client.revoke_key()\n    .key_id(key_id)\n    .send()\n    .await;\n```"]
     fn revoke_key(&self) -> builder::RevokeKey<'_>;
     #[doc = "Rotate a signing key — generates new key, deactivates old one\n\nThe successor keeps the old key's type and algorithm and takes over the\nrepository's signing config. For an OpenPGP (`gpg`) key the old key keeps\nco-signing Debian/RPM metadata, and is still served from `gpg-key.asc` /\n`repomd.xml.key`, for `SIGNING_KEY_ROTATION_OVERLAP_SECS` (default 14 days)\nso clients that only trust it keep working while the new key rolls out.\n**If you are rotating because the old key is compromised, revoke the old\nkey (`POST /keys/{key_id}/revoke`) right after rotating**: that ends its\noverlap immediately.\n\nSends a `POST` request to `/api/v1/signing/keys/{key_id}/rotate`\n\nArguments:\n- `key_id`: Signing key ID to rotate\n```ignore\nlet response = client.rotate_key()\n    .key_id(key_id)\n    .send()\n    .await;\n```"]
     fn rotate_key(&self) -> builder::RotateKey<'_>;
@@ -141072,6 +141505,7 @@ pub mod builder {
             let response = result?;
             match response.status().as_u16() {
                 201u16 => crate::raw::parse_response(response).await,
+                403u16 => Err(Error::from_response(response).await),
                 404u16 => Err(Error::from_response(response).await),
                 409u16 => Err(Error::from_response(response).await),
                 422u16 => Err(Error::from_response(response).await),
@@ -164502,6 +164936,160 @@ pub mod builder {
             }
         }
     }
+    #[doc = "Builder for [`ClientSecurityExt::get_repo_os_release`]\n\n[`ClientSecurityExt::get_repo_os_release`]: super::ClientSecurityExt::get_repo_os_release"]
+    #[derive(Debug, Clone)]
+    pub struct GetRepoOsRelease<'a> {
+        client: &'a super::Client,
+        key: Result<::std::string::String, String>,
+    }
+    impl<'a> GetRepoOsRelease<'a> {
+        pub fn new(client: &'a super::Client) -> Self {
+            Self {
+                client: client,
+                key: Err("key was not initialized".to_string()),
+            }
+        }
+        pub fn key<V>(mut self, value: V) -> Self
+        where
+            V: std::convert::TryInto<::std::string::String>,
+        {
+            self.key = value.try_into().map_err(|_| {
+                "conversion to `:: std :: string :: String` for key failed".to_string()
+            });
+            self
+        }
+        #[doc = "Sends a `GET` request to `/api/v1/repositories/{key}/security/os-release`"]
+        pub async fn send(self) -> Result<ResponseValue<types::RepoOsReleaseResponse>, Error> {
+            let Self { client, key } = self;
+            let key = key.map_err(Error::InvalidRequest)?;
+            let url = format!(
+                "{}/api/v1/repositories/{}/security/os-release",
+                client.baseurl,
+                encode_path(&key.to_string()),
+            );
+            let mut header_map = ::reqwest::header::HeaderMap::with_capacity(1usize);
+            header_map.append(
+                ::reqwest::header::HeaderName::from_static("api-version"),
+                ::reqwest::header::HeaderValue::from_static(super::Client::api_version()),
+            );
+            #[allow(unused_mut)]
+            let mut request = client
+                .client
+                .get(url)
+                .header(
+                    ::reqwest::header::ACCEPT,
+                    ::reqwest::header::HeaderValue::from_static("application/json"),
+                )
+                .headers(header_map)
+                .build()?;
+            let info = OperationInfo {
+                operation_id: "get_repo_os_release",
+            };
+            client.pre::<()>(&mut request, &info).await?;
+            let result = client.exec(request, &info).await;
+            client.post::<()>(&result, &info).await?;
+            let response = result?;
+            match response.status().as_u16() {
+                200u16 => crate::raw::parse_response(response).await,
+                404u16 => Err(Error::from_response(response).await),
+                422u16 => Err(Error::from_response(response).await),
+                _ => Err(Error::from_response(response).await),
+            }
+        }
+    }
+    #[doc = "Builder for [`ClientSecurityExt::update_repo_os_release`]\n\n[`ClientSecurityExt::update_repo_os_release`]: super::ClientSecurityExt::update_repo_os_release"]
+    #[derive(Debug, Clone)]
+    pub struct UpdateRepoOsRelease<'a> {
+        client: &'a super::Client,
+        key: Result<::std::string::String, String>,
+        body: Result<types::builder::UpdateRepoOsReleaseRequest, String>,
+    }
+    impl<'a> UpdateRepoOsRelease<'a> {
+        pub fn new(client: &'a super::Client) -> Self {
+            Self {
+                client: client,
+                key: Err("key was not initialized".to_string()),
+                body: Ok(::std::default::Default::default()),
+            }
+        }
+        pub fn key<V>(mut self, value: V) -> Self
+        where
+            V: std::convert::TryInto<::std::string::String>,
+        {
+            self.key = value.try_into().map_err(|_| {
+                "conversion to `:: std :: string :: String` for key failed".to_string()
+            });
+            self
+        }
+        pub fn body<V>(mut self, value: V) -> Self
+        where
+            V: std::convert::TryInto<types::UpdateRepoOsReleaseRequest>,
+            <V as std::convert::TryInto<types::UpdateRepoOsReleaseRequest>>::Error:
+                std::fmt::Display,
+        {
+            self.body = value.try_into().map(From::from).map_err(|s| {
+                format!(
+                    "conversion to `UpdateRepoOsReleaseRequest` for body failed: {}",
+                    s
+                )
+            });
+            self
+        }
+        pub fn body_map<F>(mut self, f: F) -> Self
+        where
+            F: std::ops::FnOnce(
+                    types::builder::UpdateRepoOsReleaseRequest,
+                ) -> types::builder::UpdateRepoOsReleaseRequest,
+        {
+            self.body = self.body.map(f);
+            self
+        }
+        #[doc = "Sends a `PUT` request to `/api/v1/repositories/{key}/security/os-release`"]
+        pub async fn send(self) -> Result<ResponseValue<types::RepoOsReleaseResponse>, Error> {
+            let Self { client, key, body } = self;
+            let key = key.map_err(Error::InvalidRequest)?;
+            let body = body
+                .and_then(|v| {
+                    types::UpdateRepoOsReleaseRequest::try_from(v).map_err(|e| e.to_string())
+                })
+                .map_err(Error::InvalidRequest)?;
+            let url = format!(
+                "{}/api/v1/repositories/{}/security/os-release",
+                client.baseurl,
+                encode_path(&key.to_string()),
+            );
+            let mut header_map = ::reqwest::header::HeaderMap::with_capacity(1usize);
+            header_map.append(
+                ::reqwest::header::HeaderName::from_static("api-version"),
+                ::reqwest::header::HeaderValue::from_static(super::Client::api_version()),
+            );
+            #[allow(unused_mut)]
+            let mut request = client
+                .client
+                .put(url)
+                .header(
+                    ::reqwest::header::ACCEPT,
+                    ::reqwest::header::HeaderValue::from_static("application/json"),
+                )
+                .json(&body)
+                .headers(header_map)
+                .build()?;
+            let info = OperationInfo {
+                operation_id: "update_repo_os_release",
+            };
+            client.pre::<()>(&mut request, &info).await?;
+            let result = client.exec(request, &info).await;
+            client.post::<()>(&result, &info).await?;
+            let response = result?;
+            match response.status().as_u16() {
+                200u16 => crate::raw::parse_response(response).await,
+                403u16 => Err(Error::from_response(response).await),
+                404u16 => Err(Error::from_response(response).await),
+                422u16 => Err(Error::from_response(response).await),
+                _ => Err(Error::from_response(response).await),
+            }
+        }
+    }
     #[doc = "Builder for [`ClientSbomExt::get_proxy_sbom`]\n\n[`ClientSbomExt::get_proxy_sbom`]: super::ClientSbomExt::get_proxy_sbom"]
     #[derive(Debug, Clone)]
     pub struct GetProxySbom<'a> {
@@ -166843,6 +167431,7 @@ pub mod builder {
             let response = result?;
             match response.status().as_u16() {
                 200u16 => crate::raw::parse_response(response).await,
+                403u16 => Err(Error::from_response(response).await),
                 404u16 => Err(Error::from_response(response).await),
                 _ => Err(Error::from_response(response).await),
             }
