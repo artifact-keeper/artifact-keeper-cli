@@ -1,5 +1,5 @@
 {
-  "backend_version": "1.13.0",
+  "backend_version": "1.13.5",
   "routes": [
     {"method": "GET", "path": "/.well-known/terraform.json", "handler": "routes"},
     {"method": "GET", "path": "/agentplugins/t/{token}/{repo_key}/{document}", "handler": "agent_plugins"},
@@ -426,6 +426,7 @@
     {"method": "PUT", "path": "/api/v1/repositories/{key}/allowlist", "handler": "repositories"},
     {"method": "GET", "path": "/api/v1/repositories/{key}/artifacts", "handler": "repositories"},
     {"method": "POST", "path": "/api/v1/repositories/{key}/artifacts", "handler": "repositories"},
+    {"method": "DELETE", "path": "/api/v1/repositories/{key}/artifacts-by-sha256/{sha256}/{path}", "handler": "repositories"},
     {"method": "POST", "path": "/api/v1/repositories/{key}/artifacts-missing", "handler": "artifact_presence"},
     {"method": "DELETE", "path": "/api/v1/repositories/{key}/artifacts/{path}", "handler": "repositories"},
     {"method": "GET", "path": "/api/v1/repositories/{key}/artifacts/{path}", "handler": "repositories"},
@@ -497,6 +498,8 @@
     {"method": "GET", "path": "/api/v1/repositories/{key}/security", "handler": "security"},
     {"method": "PUT", "path": "/api/v1/repositories/{key}/security", "handler": "security"},
     {"method": "GET", "path": "/api/v1/repositories/{key}/security/coverage/artifacts", "handler": "security"},
+    {"method": "GET", "path": "/api/v1/repositories/{key}/security/os-release", "handler": "security"},
+    {"method": "PUT", "path": "/api/v1/repositories/{key}/security/os-release", "handler": "security"},
     {"method": "GET", "path": "/api/v1/repositories/{key}/security/proxy-sbom", "handler": "sbom"},
     {"method": "GET", "path": "/api/v1/repositories/{key}/security/proxy-scans", "handler": "security"},
     {"method": "POST", "path": "/api/v1/repositories/{key}/security/proxy-scans/rescan", "handler": "security"},
