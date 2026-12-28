@@ -16,6 +16,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 - `ak` is now built for API 1.13.0 and supports servers on 1.13 and 1.12. Servers on 1.11 are no longer supported: `ak doctor` warns about them, as it does about any version outside that range. Keep a 1.12.x CLI for a 1.11 server. With the pin on 1.13.0, `ak doctor` no longer reports a 1.13 server as newer than the CLI supports (#358, #361).
 - CI's Clippy job now lints the tests too (`cargo clippy --workspace --all-targets -- -D warnings`), and the warnings that had built up in them are fixed (#336).
+- `ak auth login <url>` that adds an instance while another one stays the default now names the default and says how to switch: `The default instance is still 'old.example': run ak instance use new.example ...`. When an instance has no saved login, the `not_authenticated` error now lists the configured instances that do have one and points to `ak instance use` and `--instance`, where it only suggested logging in again (#356).
 
 ### Fixed
 

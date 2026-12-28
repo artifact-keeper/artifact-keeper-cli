@@ -361,17 +361,26 @@ fn save_new_instance(target: &LoginTarget) -> Result<()> {
         .insert(target.name.clone(), target.instance.clone());
     if is_first || config.default_instance.is_none() {
         config.default_instance = Some(target.name.clone());
-        eprintln!(
-            "Added instance '{}' at {} (set as default)",
-            target.name, target.instance.url
-        );
-    } else {
-        eprintln!(
-            "Added instance '{}' at {}. Run `ak instance use {}` to make it the default.",
-            target.name, target.instance.url, target.name
-        );
     }
+    eprintln!(
+        "{}",
+        added_instance_notice(target, config.default_instance.as_deref())
+    );
     config.save()
+}
+
+/// What a login that added an instance says. When another instance stays the default,
+/// it names that one, so the next command failing against it doesn't come as a
+/// surprise, and says how to switch.
+fn added_instance_notice(target: &LoginTarget, default: Option<&str>) -> String {
+    let (name, url) = (&target.name, &target.instance.url);
+    match default {
+        Some(default) if default != name => format!(
+            "Added instance '{name}' at {url}. The default instance is still '{default}': run \
+             `ak instance use {name}` to make '{name}' the default, or pass `--instance {name}`."
+        ),
+        _ => format!("Added instance '{name}' at {url} (set as default)"),
+    }
 }
 
 async fn login(args: &LoginArgs, global: &GlobalArgs) -> Result<()> {
@@ -2084,6 +2093,23 @@ mod tests {
         assert_eq!(
             scoped_session_refusal("403 Forbidden: Admin access required", &claims),
             None
+        );
+    }
+
+    #[test]
+    fn adding_an_instance_names_the_default_that_stays() {
+        let mut target = target_at("https://new.example".into());
+        target.name = "new.example".into();
+        let notice = added_instance_notice(&target, Some("old.example"));
+        assert_eq!(
+            notice,
+            "Added instance 'new.example' at https://new.example. The default instance is still \
+             'old.example': run `ak instance use new.example` to make 'new.example' the \
+             default, or pass `--instance new.example`."
+        );
+        assert_eq!(
+            added_instance_notice(&target, Some("new.example")),
+            "Added instance 'new.example' at https://new.example (set as default)"
         );
     }
 
